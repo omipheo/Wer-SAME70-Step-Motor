@@ -197,7 +197,7 @@ void irq_handler_usart1(void){
   /*  Handle received data  */
   if(status & US_CSR_RXRDY){
     uint8_t received_byte = (uint8_t)USART1->US_RHR;
-    //uart_process_command_byte(received_byte);
+    uart_process_command_byte(received_byte);
   }
 
   /*  Handle errors */
@@ -336,8 +336,42 @@ void uart_send_float_data(uint16_t data_id, float value)
   uart_send_data_with_id(data_id, bytes, sizeof(float));
 }
 
+void uart_dma_send_packet(const uint8_t *data, uint16_t length)
+{
 
-/*
+  while (!dma_transfer_complete)
+    ;
+
+  uint16_t packet_index = 0;
+
+  dma_tx_buffer[packet_index++] = PACKET_HEADER;
+
+  dma_tx_buffer[packet_index++] = (uint8_t)(length & 0xFF);
+  dma_tx_buffer[packet_index++] = (uint8_t)((length >> 8) & 0xFF);
+
+  for (uint16_t i = 0; i < length; i++)
+  {
+    dma_tx_buffer[packet_index++] = data[i];
+  }
+
+  uint16_t checksum = uart_calculate_checksum(data, length);
+  dma_tx_buffer[packet_index++] = (uint8_t)(checksum & 0xFF);
+  dma_tx_buffer[packet_index++] = (uint8_t)((checksum >> 8) & 0xFF);
+
+  dma_tx_buffer[packet_index++] = PACKET_FOOTER;
+
+  dma_transfer_complete = true;
+
+}
+
+bool uart_dma_is_busy(void) { return !dma_transfer_complete; }
+
+void uart_dma_wait_complete(void)
+{
+  while (!dma_transfer_complete)
+    ;
+}
+
 void uart_send_encoder_status(void)
 {
   uart_send_string("ENCODER: ");
@@ -624,5 +658,3 @@ void uart_send_ack(uint8_t command_id, bool success)
 
   uart_send_packet(ack_packet, 4);
 }
-
-*/

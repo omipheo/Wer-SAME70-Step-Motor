@@ -5,6 +5,17 @@
 #include <stdint.h>
 #include "same70q21.h"
 #include "stepper_control.h"
+#include "encoder.h"
+#include "cordic.h"
+#include "hx711_load_cell.h"
+
+#define UART_DMA_CHANNEL 0
+#define UART_DMA_TRIGGER_SRC 0x1A
+#define UART_DMA_PRIORITY 2
+#define UART_DMA_BURST_LENGTH 1
+#define UART_DMA_TRANSFER_SIZE DMAC_BTCTRL_BEATSIZE_BYTE_Val
+
+#define BINARY_TX_PERIOD_MS 50
 
 /***** UART basic functions ******/
 void uart_init(uint32_t baudrate);
