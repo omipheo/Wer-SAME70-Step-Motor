@@ -148,7 +148,7 @@ void load_cell_init(void)
   load_cell_data.is_stable = false;
   load_cell_data.last_update_time = millis();
   load_cell_data.error_count = 0;
-  load_cell_data.enabled = true;`
+  load_cell_data.enabled = true;
 
   load_cell_data.last_update_time = millis();
 
