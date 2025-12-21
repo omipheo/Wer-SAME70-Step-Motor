@@ -18,15 +18,15 @@ void uart_init(uint32_t baudrate){
   USART1->US_BRGR = US_BRGR_CD(F_CPU / 16 / baudrate);
 }
 
-void uart_putc(char c)
+void uart_write_byte(char c)
 {
   while (0 == (USART1->US_CSR & US_CSR_TXEMPTY))
     ;
   USART1->US_THR = c;
 }
 
-void uart_puts(char *s)
+void uart_write_string(char *s)
 {
   while (*s)
-    uart_putc(*s++);
+    uart_write_byte(*s++);
 }
