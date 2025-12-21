@@ -1,0 +1,91 @@
+#ifndef __STEPPER_CONTROL_H__
+#define __STEPPER_CONTROL_H__
+
+#include <stdbool.h>
+
+// SAME70 Xplained Ultra Stepper Motor Pin definitions - using pin numbers
+// within port Pin numbers are 0-31 for each PIO port (PIOA, PIOB, etc.)
+#define STEP_PIN 7   // PA7 (PIOA pin 7)
+#define DIR_PIN 8    // PB8 (PIOB pin 8)
+#define ENABLE_PIN 9 // PB9 (PIOB pin 9)
+
+typedef struct
+{
+  float frequency_hz;
+  float amplitude_degrees;
+  uint32_t phase_angle;
+  uint32_t step_count;
+  uint32_t total_steps;
+  int32_t rotate_angle;
+  bool direction;
+  bool enabled;
+  bool running;
+} stepper_control_t;
+
+typedef struct
+{
+  uint32_t timestamp;
+  int32_t stepper_position;
+  int32_t stepper_velocity;
+  int32_t stepper_direction;
+  uint32_t stepper_frequency;
+  uint32_t stepper_amplitude;
+  bool stepper_enabled;
+  bool stepper_running;
+  int32_t encoder_position;
+  int32_t encoder_velocity;
+  int32_t encoder_direction;
+  uint32_t encoder_pulse_count;
+  uint32_t encoder_error_count;
+  bool encoder_enabled;
+  int32_t load_cell_raw_value;
+  float load_cell_weight_grams;
+  float load_cell_weight_kg;
+  bool load_cell_ready;
+  bool load_cell_stable;
+  bool load_cell_calibrated;
+  uint32_t load_cell_error_count;
+  bool load_cell_enabled;
+  uint16_t checksum;
+} motor_status_t;
+
+#define DATA_ID_MOTOR_STEP_COUNT 0xFFFE
+#define DATA_ID_MOTOR_ROTATE_ANGLE 0xFFFD
+#define DATA_ID_ENCODER_POSITION 0xFFFC
+#define DATA_ID_ENCODER_POS_DEGREES 0xFFFB
+#define DATA_ID_MOTOR_DIRECTION 0xFFFA
+#define DATA_ID_LOADCELL_RAW 0xFFF9
+#define DATA_ID_LOADCELL_WEIGHT 0xFFF8
+#define DATA_ID_TIMESTAMP 0xFFF7
+#define DATA_ID_SYSTEM_STATUS 0xFFF6
+
+#define CMD_HEADER_1 0xAA
+#define CMD_HEADER_2 0x55
+#define CMD_SET_FREQUENCY 0x01
+#define CMD_SET_AMPLITUDE 0x02
+#define CMD_SET_DIRECTION 0x03
+#define CMD_START_MOTOR 0x04
+#define CMD_STOP_MOTOR 0x05
+
+#define CMD_MAX_DATA_SIZE 8
+#define CMD_PACKET_SIZE (4 + CMD_MAX_DATA_SIZE + 1)
+#define CMD_TIMEOUT_MS 100
+
+#define PACKET_HEADER 0xAA
+#define PACKET_FOOTER 0x55
+#define PACKET_MAX_SIZE 64
+
+void stepper_init(void);
+void stepper_update(void);
+void stepper_set_frequency(float frequency_hz);
+void stepper_set_amplitude(float amplitude_degrees);
+void stepper_start(void);
+void stepper_stop(void);
+void stepper_set_direction(bool direction);
+void stepper_enable(bool enable);
+void stepper_reset_position(void);
+
+extern stepper_control_t stepper;
+extern motor_status_t motor_status;
+
+#endif
