@@ -42,7 +42,8 @@ SRCS += \
   src/main.c \
   src/sys_init.c \
   src/uart.c \
-  src/timer.c
+  src/timer.c \
+  src/cordic.c
 
 DEFINES += \
   -D__SAME70Q21__ \
