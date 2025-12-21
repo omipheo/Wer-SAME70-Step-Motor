@@ -10,6 +10,7 @@ void sys_init(void);
 void watchdog_disable(void);
 void clock_init(void);
 void pio_init(void);
+void dwt_init(void);
 
 void Systick_init(void);
 void Systick_en(void);

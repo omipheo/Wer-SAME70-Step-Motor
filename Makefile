@@ -41,7 +41,8 @@ SRCS += \
   startup-file/startup_same70.c \
   src/main.c \
   src/sys_init.c \
-  src/uart.c
+  src/uart.c \
+  src/timer.c
 
 DEFINES += \
   -D__SAME70Q21__ \
