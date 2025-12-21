@@ -197,7 +197,7 @@ void irq_handler_usart1(void){
   /*  Handle received data  */
   if(status & US_CSR_RXRDY){
     uint8_t received_byte = (uint8_t)USART1->US_RHR;
-    uart_process_command_byte(received_byte);
+    //uart_process_command_byte(received_byte);
   }
 
   /*  Handle errors */
