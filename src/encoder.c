@@ -76,8 +76,6 @@ void encoder_init(void)
   NVIC_EnableIRQ(PIOA_IRQn);
   NVIC_EnableIRQ(PIOB_IRQn);
 
-
-
   encoder.a_state = PORTB_PinGet(ENCODER_A_PIN);
   encoder.b_state = PORTB_PinGet(ENCODER_B_PIN);
   encoder.z_state = PORTA_PinGet(ENCODER_Z_PIN);

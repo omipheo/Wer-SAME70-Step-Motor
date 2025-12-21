@@ -31,7 +31,10 @@ void hx711_init(void)
 
   // PIO configuration is handled by PORT_PinSetInput/Output macros
   // No additional PIO register configuration needed
-
+  load_cell_calibration.calibration_factor = LOAD_CELL_CALIBRATION_FACTOR_DEFAULT;
+  load_cell_calibration.offset = LOAD_CELL_OFFSET_DEFAULT;
+  load_cell_calibration.tare_weight = 0.0f;
+  load_cell_calibration.is_calibrated = false;
 
   hx711_power_up();
 
@@ -137,6 +140,15 @@ bool hx711_read_average(int32_t *result, uint8_t samples)
 void load_cell_init(void)
 {
   hx711_init();
+
+  load_cell_data.raw_value = 0;
+  load_cell_data.weight_grams = 0.0f;
+  load_cell_data.weight_kg = 0.0f;
+  load_cell_data.is_ready = false;
+  load_cell_data.is_stable = false;
+  load_cell_data.last_update_time = millis();
+  load_cell_data.error_count = 0;
+  load_cell_data.enabled = true;`
 
   load_cell_data.last_update_time = millis();
 
