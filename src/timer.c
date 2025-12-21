@@ -81,7 +81,7 @@ void delay_ms(uint32_t ms)
 
 void timer_interrupt_handler(void)
 {
-  //stepper_update();
+  stepper_update();
   // Read status register to clear interrupt flag
   // SAME70 requires reading TC_SR to clear the interrupt
   volatile uint32_t status = TC0->TcChannel[0].TC_SR;

@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <same70q21.h>
 #include "component/tc.h"
+#include "stepper_control.h"
 
 // SAME70 Timer Configuration
 // TC0 Channel 0, MCK = 150MHz

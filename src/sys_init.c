@@ -1,6 +1,6 @@
 #include "sys_init.h"
 
-static volatile uint32_t ms_tick;
+volatile uint32_t ms_tick;
 
 void sys_init(void)
 {

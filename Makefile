@@ -43,7 +43,10 @@ SRCS += \
   src/sys_init.c \
   src/uart.c \
   src/timer.c \
-  src/cordic.c
+  src/cordic.c  \
+  src/hx711_load_cell.c \
+  src/stepper_control.c \
+  src/encoder.c
 
 DEFINES += \
   -D__SAME70Q21__ \
