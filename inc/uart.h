@@ -5,7 +5,7 @@
 
 void uart_init(uint32_t baudrate);
 
-void uart_putc(char c);
-void uart_puts(char *s);
+void uart_write_byte(char c);
+void uart_write_string(char *s);
 
 #endif

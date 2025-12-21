@@ -11,7 +11,7 @@ int main(void){
   sys_init();
   uart_init(BUADRATE);
 
-  uart_puts("\r\nStepMotorSAME70Port!\r\n");
+  uart_write_string("\r\nStepMotorSAME70Port!\r\n");
 
   while(1);
 }
