@@ -80,9 +80,9 @@ void stepper_update(void);
 void stepper_set_frequency(float frequency_hz);
 void stepper_set_amplitude(float amplitude_degrees);
 void stepper_start(void);
-void stepper_stop(void);
+bool stepper_stop(void);
 void stepper_set_direction(bool direction);
-void stepper_enable(bool enable);
+void stepper_enable(void);
 void stepper_reset_position(void);
 
 extern stepper_control_t stepper;
