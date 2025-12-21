@@ -10,6 +10,7 @@ void sys_init(void)
   EFC->EEFC_FMR = EEFC_FMR_FWS(5) | EEFC_FMR_CLOE;
 
   clock_init();
+  dwt_init();
   pio_init();
 
   // Disable altenate functions on some pins
@@ -56,6 +57,15 @@ void clock_init(void){
   PMC->PMC_MCKR = PMC_MCKR_CSS_PLLA_CLK | PMC_MCKR_MDIV_PCK_DIV2;
   while (!(PMC->PMC_SR & PMC_SR_MCKRDY))
     ;
+}
+
+void dwt_init(void){
+  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+  if((DWT->CTRL >> DWT_CTRL_NOCYCCNT_Pos) & 1)
+    return;
+
+  DWT->CYCCNT = 0;
+  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
 }
 
 void Systick_init(void){
