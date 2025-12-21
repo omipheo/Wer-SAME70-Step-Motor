@@ -37,6 +37,16 @@ void stepper_init(void)
   PORTB_PinSet(DIR_PIN);
   PORTB_PinClear(ENABLE_PIN);
 
+  stepper.frequency_hz = 1.0f;
+  stepper.amplitude_degrees = DEFAULT_AMPLITUDE_DEGREES;
+  stepper.phase_angle = 0;
+  stepper.rotate_angle = 0;
+  stepper.step_count = 0;
+  stepper.direction = true;
+  stepper.enabled = false;
+  stepper.running = false;
+  step = 0;
+
   stepper.total_steps =
       (uint32_t)(stepper.amplitude_degrees / DEGREES_PER_STEP);
   degrees_per_step_fixed =
@@ -48,6 +58,8 @@ void stepper_init(void)
 
   amplitude_fixed = degrees_to_fixed(stepper.amplitude_degrees);
   last_sine_value = 0;
+
+  timer_init();
 }
 
 void stepper_update(void)
