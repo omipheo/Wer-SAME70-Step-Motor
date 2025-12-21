@@ -231,7 +231,7 @@ void stepper_start(void)
 bool stepper_stop(void)
 {
   /* check if the stepper is runing first */
-  if(!stepper.running){
+  if(stepper.running){
     PORTB_PinClear(ENABLE_PIN);
     timer_stop();
     return true;
