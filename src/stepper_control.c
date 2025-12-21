@@ -216,12 +216,15 @@ void stepper_start(void)
   }
 }
 
-void stepper_stop(void)
+bool stepper_stop(void)
 {
   /* check if the stepper is runing first */
-  PORTB_PinClear(ENABLE_PIN);
-  stepper.running = false;
-  timer_stop();
+  if(!stepper.running){
+    PORTB_PinClear(ENABLE_PIN);
+    timer_stop();
+    return true;
+  }
+  return false;
 }
 
 void stepper_set_direction(bool direction)
@@ -239,17 +242,12 @@ void stepper_set_direction(bool direction)
   stepper_start();
 }
 
-void stepper_enable(bool enable)
+void stepper_enable(void)
 {
-  stepper.enabled = enable;
-  if (enable)
+  if (stepper.enabled)
   {
     PORTB_PinSet(ENABLE_PIN);
     stepper_start();
-  }
-  else
-  {
-    stepper_stop();
   }
 }
 
