@@ -40,7 +40,8 @@ INCLUDES += \
 SRCS += \
   startup-file/startup_same70.c \
   src/main.c \
-  src/sys_init.c
+  src/sys_init.c \
+  src/uart.c
 
 DEFINES += \
   -D__SAME70Q21__ \
