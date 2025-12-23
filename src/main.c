@@ -8,9 +8,12 @@
 #include "switch.h"
 
 #define BUADRATE  115200
+//#define EN_SW  1
 
+#ifdef EN_SW
 lock_state_t motor_sw_state = LOCK_STATE_INVALID;
 lock_state_t previous_sw_state = LOCK_STATE_INVALID;
+#endif
 
 int main(void){
   sys_init();
@@ -24,11 +27,16 @@ int main(void){
   stepper_set_frequency(1);
   stepper_set_amplitude(2);
   stepper_set_direction(true);
+#ifdef EN_SW
+  stepper_enable();
+  stepper_start();
+#endif
 
+#ifdef EN_SW
   while (1)
   {
     motor_sw_state = read_switch_state_debounced();
-
+    
     if (previous_sw_state != motor_sw_state)
     {
       switch (motor_sw_state)
@@ -63,4 +71,12 @@ int main(void){
 
     delay_ms(200);
   }
+#else
+  while (1) {
+    encoder_update();
+    load_cell_update();
+    uart_send_binary_data();
+    delay_ms(200);
+  }
+#endif
 }
