@@ -256,6 +256,9 @@ void stepper_set_direction(bool direction)
 
 void stepper_enable(void)
 {
+#ifndef EN_SW
+  stepper.enabled = true;
+#endif
   if (stepper.enabled)
   {
     PORTB_PinSet(ENABLE_PIN);

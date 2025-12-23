@@ -53,9 +53,9 @@ void uart_init(uint32_t baudrate){
   USART1->US_BRGR = US_BRGR_CD(F_CPU / 16 / baudrate);
 
   /*  Enable the RX interrupt */
-  //USART1->US_IER |= US_IER_RXRDY;
-  //NVIC_SetPriority(USART1_IRQn, 1);
-  //NVIC_EnableIRQ(USART1_IRQn);
+  USART1->US_IER |= US_IER_RXRDY;
+  NVIC_SetPriority(USART1_IRQn, 1);
+  NVIC_EnableIRQ(USART1_IRQn);
 }
 
 void uart_send_byte(char c)
