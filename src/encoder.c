@@ -39,15 +39,50 @@ typedef struct
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-const-variable"
+// Correct quadrature state transition table
+// Index: [current_state][a_new][b_new]
+// Each entry: {next_state, direction, valid}
+// States: 00=0, 01=1, 10=2, 11=3
+// CW sequence: 00→01→11→10→00 (each transition = +1)
+// CCW sequence: 00→10→11→01→00 (each transition = -1)
 static const quadrature_transition_t quadrature_table[4][2][2] = {
-    {{{QSTATE_00, 0, false}, {QSTATE_01, 1, true}},
-     {{QSTATE_10, -1, true}, {QSTATE_11, 0, false}}},
-    {{{QSTATE_00, -1, true}, {QSTATE_01, 0, false}},
-     {{QSTATE_11, 1, true}, {QSTATE_10, 0, false}}},
-    {{{QSTATE_11, 1, true}, {QSTATE_10, 0, false}},
-     {{QSTATE_00, -1, true}, {QSTATE_01, 0, false}}},
-    {{{QSTATE_10, -1, true}, {QSTATE_11, 0, false}},
-     {{QSTATE_01, 1, true}, {QSTATE_00, 0, false}}}};
+    // From state 00 (index 0)
+    {
+        // [00][a=0,b=0] and [00][a=0,b=1]
+        {{QSTATE_00, 0, false},    // 00→00 invalid
+         {QSTATE_01, 1, true}},    // 00→01 CW +1
+        // [00][a=1,b=0] and [00][a=1,b=1]
+        {{QSTATE_10, -1, true},    // 00→10 CCW -1
+         {QSTATE_11, 0, false}}    // 00→11 invalid
+    },
+    // From state 01 (index 1)
+    {
+        // [01][a=0,b=0] and [01][a=0,b=1]
+        {{QSTATE_00, -1, true},    // 01→00 CCW -1
+         {QSTATE_01, 0, false}},   // 01→01 invalid
+        // [01][a=1,b=0] and [01][a=1,b=1]
+        {{QSTATE_11, 0, false},    // 01→10 invalid
+         {QSTATE_11, 1, true}}     // 01→11 CW +1
+    },
+    // From state 10 (index 2)
+    {
+        // [10][a=0,b=0] and [10][a=0,b=1]
+        {{QSTATE_00, 1, true},     // 10→00 CW +1
+         {QSTATE_01, 0, false}},   // 10→01 invalid
+        // [10][a=1,b=0] and [10][a=1,b=1]
+        {{QSTATE_10, 0, false},    // 10→10 invalid
+         {QSTATE_11, -1, true}}    // 10→11 CCW -1
+    },
+    // From state 11 (index 3)
+    {
+        // [11][a=0,b=0] and [11][a=0,b=1]
+        {{QSTATE_00, 0, false},    // 11→00 invalid
+         {QSTATE_01, -1, true}},   // 11→01 CCW -1
+        // [11][a=1,b=0] and [11][a=1,b=1]
+        {{QSTATE_10, 1, true},     // 11→10 CW +1
+         {QSTATE_11, 0, false}}    // 11→11 invalid
+    }
+};
 #pragma GCC diagnostic pop
 
 static quadrature_state_t current_quadrature_state = QSTATE_00;
@@ -330,20 +365,18 @@ void irq_handler_piob(void)
 void encoder_test_simulate_rotation(int pulses, bool clockwise){
   for (int i = 0; i < pulses; i++){
     if(clockwise){
-      // Correct CW sequence based on table[state][a][b] structure
-      // Start: 00 (state 0)
-      encoder_process_transition(0, 1);  // → 01 (state 1), dir +1
-      encoder_process_transition(1, 1);  // → 11 (state 3), dir +1
-      encoder_process_transition(1, 0);  // → 10 (state 2), dir +1
-      encoder_process_transition(0, 0);  // → 00 (state 0), dir +1
+      // CW sequence: 00 → 01 → 11 → 10 → 00
+      encoder_process_transition(0, 1);  // 00→01
+      encoder_process_transition(1, 1);  // 01→11
+      encoder_process_transition(1, 0);  // 11→10
+      encoder_process_transition(0, 0);  // 10→00
     }
     else{
-      // CCW sequence
-      // Start: 00 (state 0)
-      encoder_process_transition(1, 0);  // → 10 (state 2), dir -1
-      encoder_process_transition(1, 1);  // → 11 (state 3), dir -1
-      encoder_process_transition(0, 1);  // → 01 (state 1), dir -1
-      encoder_process_transition(0, 0);  // → 00 (state 0), dir -1
+      // CCW sequence: 00 → 10 → 11 → 01 → 00
+      encoder_process_transition(1, 0);  // 00→10
+      encoder_process_transition(1, 1);  // 10→11
+      encoder_process_transition(0, 1);  // 11→01
+      encoder_process_transition(0, 0);  // 01→00
     }
   }
 }
