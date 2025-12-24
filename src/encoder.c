@@ -20,6 +20,22 @@ encoder_state_t encoder = {
     .line_b_pulses = 0,
 };
 
+typedef enum
+{
+  QSTATE_00 = 0,
+  QSTATE_01 = 1,
+  QSTATE_10 = 2,
+  QSTATE_11 = 3
+} quadrature_state_t;
+
+typedef struct
+{
+  quadrature_state_t new_state;
+  int32_t direction;
+  bool valid;
+} quadrature_transition_t;
+
+
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-const-variable"
 static const quadrature_transition_t quadrature_table[4][2][2] = {
@@ -101,10 +117,10 @@ void encoder_update(void)
   {
     return;
   }
-#ifndef __XC32
+#ifdef __XC32
 
-  bool a_new = PORTA_PinGet(ENCODER_A_PIN);
-  bool b_new = PORTA_PinGet(ENCODER_B_PIN);
+  bool a_new = PORTB_PinGet(ENCODER_A_PIN);
+  bool b_new = PORTB_PinGet(ENCODER_B_PIN);
   bool z_new = PORTA_PinGet(ENCODER_Z_PIN);
 
   if (a_new != encoder.a_state || b_new != encoder.b_state)

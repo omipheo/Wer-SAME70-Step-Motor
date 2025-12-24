@@ -27,7 +27,7 @@ int main(void){
   stepper_set_frequency(1);
   stepper_set_amplitude(2);
   stepper_set_direction(true);
-#ifdef EN_SW
+#ifndef EN_SW
   stepper_enable();
   stepper_start();
 #endif
