@@ -3,6 +3,7 @@
 #include "pio_config.h"
 #include "timer.h"
 #include "pio_config.h"
+#include "uart.h"
 
 encoder_state_t encoder = {
     .position = 0,
@@ -217,7 +218,7 @@ void encoder_set_position(int32_t position)
 
 static volatile bool processing_encoder = false;
 
-static inline void encoder_process_transition(bool a_new, bool b_new)
+void encoder_process_transition(bool a_new, bool b_new)
 {
   // Check if we're already processing to prevent re-entry
   if (processing_encoder)
@@ -326,9 +327,8 @@ void irq_handler_piob(void)
   }
 }
 
-#ifdef ENCODER_TEST
-void encoder_test_simulate_rotation(int pulses, blook clockwise){
-  for (int i = 0; i < pulses, i++){
+void encoder_test_simulate_rotation(int pulses, bool clockwise){
+  for (int i = 0; i < pulses; i++){
     if(clockwise){
       encoder_process_transition(0, 1);
       encoder_process_transition(1, 1);
@@ -344,11 +344,10 @@ void encoder_test_simulate_rotation(int pulses, blook clockwise){
   }
 }
 
-void encode_test_print_state(void){
+void encoder_test_print_state(void){
   uart_print_value("Position: ", encoder.position);
-  uart_print_value("Position: ", encoder.position_degrees);
-  uart_print_value("Position: ", encoder.pulse_count);
-  uart_print_value("Position: ", encoder.error_count);
+  uart_print_value("Position Degrees: ", encoder.position_degrees);
+  uart_print_value("Pulse Count: ", encoder.pulse_count);
+  uart_print_value("Error Count: ", encoder.error_count);
   uart_print_debug("\r\n");
 }
-#endif

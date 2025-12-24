@@ -55,11 +55,10 @@ void encoder_set_position(int32_t position);
 void encoder_a_interrupt_handler(void);
 void encoder_b_interrupt_handler(void);
 void encoder_z_interrupt_handler(void);
+void encoder_process_transition(bool a_new, bool b_new);
 
-#ifdef ENCODER_TEST
 void encoder_test_simulate_rotation(int pulses, bool clockwise);
 void encoder_test_print_state(void);
-#endif
 
 extern encoder_state_t encoder;
 #endif
