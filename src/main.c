@@ -6,10 +6,11 @@
 #include "uart.h"
 #include "timer.h"
 #include "switch.h"
+#include "encoder.h"
 
 #define BUADRATE  115200
 //#define EN_SW  1
-#define ENCODER_TEST
+#define ENCODER_TEST 1
 
 #ifdef EN_SW
 lock_state_t motor_sw_state = LOCK_STATE_INVALID;
@@ -82,6 +83,7 @@ int main(void){
   }
   */
 
+#ifdef ENCODER_TEST
   /*  Test 1: Simulate 1 fulll rotation clockwise */
   encoder_test_simulate_rotation(1024, true);
   uart_print_debug("Aftert 1CW rotation: \r\n");
@@ -101,5 +103,6 @@ int main(void){
   while(1){
     delay_ms(1000);
   }
+#endif
 #endif
 }
