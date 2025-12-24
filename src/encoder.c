@@ -330,18 +330,20 @@ void irq_handler_piob(void)
 void encoder_test_simulate_rotation(int pulses, bool clockwise){
   for (int i = 0; i < pulses; i++){
     if(clockwise){
-      // CW: A leads B: 00 → 10 → 11 → 01 → 00
-      encoder_process_transition(1, 0);
-      encoder_process_transition(1, 1);
-      encoder_process_transition(0, 1);
-      encoder_process_transition(0, 0);
+      // Correct CW sequence based on table[state][a][b] structure
+      // Start: 00 (state 0)
+      encoder_process_transition(0, 1);  // → 01 (state 1), dir +1
+      encoder_process_transition(1, 1);  // → 11 (state 3), dir +1
+      encoder_process_transition(1, 0);  // → 10 (state 2), dir +1
+      encoder_process_transition(0, 0);  // → 00 (state 0), dir +1
     }
     else{
-      // CCW: B leads A: 00 → 01 → 11 → 10 → 00
-      encoder_process_transition(0, 1);
-      encoder_process_transition(1, 1);
-      encoder_process_transition(1, 0);
-      encoder_process_transition(0, 0);
+      // CCW sequence
+      // Start: 00 (state 0)
+      encoder_process_transition(1, 0);  // → 10 (state 2), dir -1
+      encoder_process_transition(1, 1);  // → 11 (state 3), dir -1
+      encoder_process_transition(0, 1);  // → 01 (state 1), dir -1
+      encoder_process_transition(0, 0);  // → 00 (state 0), dir -1
     }
   }
 }
