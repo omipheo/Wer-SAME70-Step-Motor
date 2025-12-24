@@ -9,6 +9,7 @@
 
 #define BUADRATE  115200
 //#define EN_SW  1
+#define ENCODER_TEST
 
 #ifdef EN_SW
 lock_state_t motor_sw_state = LOCK_STATE_INVALID;
@@ -72,11 +73,33 @@ int main(void){
     delay_ms(200);
   }
 #else
+  /*
   while (1) {
     encoder_update();
     load_cell_update();
     uart_send_binary_data();
     delay_ms(200);
+  }
+  */
+
+  /*  Test 1: Simulate 1 fulll rotation clockwise */
+  encoder_test_simulate_rotation(1024, true);
+  uart_print_debug("Aftert 1CW rotation: \r\n");
+  encoder_test_print_state();
+
+  /*  Test 2: Reset via Z channel */
+  encoder.position = 0;
+  encoder.position_degrees = 0;
+  uart_print_debug("After reset:\r\n");
+  encoder_test_print_state();
+
+  /*  Test 3: Simulate 512 pulses CCW (half rotation) */
+  encoder_test_simulate_rotation(512, false);
+  uart_print_debug("After 512 CCW pulses: \r\n");
+  encoder_test_print_state();
+
+  while(1){
+    delay_ms(1000);
   }
 #endif
 }

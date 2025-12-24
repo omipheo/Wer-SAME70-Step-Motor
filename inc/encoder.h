@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define ENCODER_PULSES_PER_LINE 1000
+#define ENCODER_PULSES_PER_LINE 1024
 #define ENCODER_PULSES_PER_REVOLUTION (ENCODER_PULSES_PER_LINE * 4)
 #define ENCODER_DEGREES_PER_PULSE (360.0 / ENCODER_PULSES_PER_REVOLUTION)
 
@@ -55,6 +55,11 @@ void encoder_set_position(int32_t position);
 void encoder_a_interrupt_handler(void);
 void encoder_b_interrupt_handler(void);
 void encoder_z_interrupt_handler(void);
+
+#ifdef ENCODER_TEST
+void encoder_test_simulate_rotation(int pulses, bool clockwise);
+void encoder_test_print_state(void);
+#endif
 
 extern encoder_state_t encoder;
 #endif

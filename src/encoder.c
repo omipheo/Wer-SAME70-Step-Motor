@@ -325,3 +325,30 @@ void irq_handler_piob(void)
     encoder_b_interrupt_handler();
   }
 }
+
+#ifdef ENCODER_TEST
+void encoder_test_simulate_rotation(int pulses, blook clockwise){
+  for (int i = 0; i < pulses, i++){
+    if(clockwise){
+      encoder_process_transition(0, 1);
+      encoder_process_transition(1, 1);
+      encoder_process_transition(1, 0);
+      encoder_process_transition(0, 0);
+    }
+    else{
+      encoder_process_transition(1, 0);
+      encoder_process_transition(1, 1);
+      encoder_process_transition(0, 1);
+      encoder_process_transition(0, 0);
+    }
+  }
+}
+
+void encode_test_print_state(void){
+  uart_print_value("Position: ", encoder.position);
+  uart_print_value("Position: ", encoder.position_degrees);
+  uart_print_value("Position: ", encoder.pulse_count);
+  uart_print_value("Position: ", encoder.error_count);
+  uart_print_debug("\r\n");
+}
+#endif
