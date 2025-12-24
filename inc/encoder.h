@@ -31,21 +31,6 @@ typedef struct
   uint32_t line_b_pulses;
 } encoder_state_t;
 
-typedef enum
-{
-  QSTATE_00 = 0,
-  QSTATE_01 = 1,
-  QSTATE_10 = 2,
-  QSTATE_11 = 3
-} quadrature_state_t;
-
-typedef struct
-{
-  quadrature_state_t new_state;
-  int32_t direction;
-  bool valid;
-} quadrature_transition_t;
-
 #define ENCODER_DIR_CW 1
 #define ENCODER_DIR_CCW -1
 #define ENCODER_DIR_STOP 0
