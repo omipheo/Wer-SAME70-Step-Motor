@@ -4,15 +4,15 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define ENCODER_PULSES_PER_LINE 1000
+#define ENCODER_PULSES_PER_LINE 1024
 #define ENCODER_PULSES_PER_REVOLUTION (ENCODER_PULSES_PER_LINE * 4)
 #define ENCODER_DEGREES_PER_PULSE (360.0 / ENCODER_PULSES_PER_REVOLUTION)
 
 // SAME70 Xplained Ultra Encoder Pin definitions - using pin numbers within port
 // Pin numbers are 0-31 for each PIO port (PIOA, PIOB, etc.)
-#define ENCODER_A_PIN 0 // PB0 (PIOB pin 16)
-#define ENCODER_B_PIN 1 // PB1 (PIOB pin 17)
-#define ENCODER_Z_PIN 4 // PA4 (PIOA pin 28)
+#define ENCODER_A_PIN 0
+#define ENCODER_B_PIN 1
+#define ENCODER_Z_PIN 4
 
 typedef struct
 {
