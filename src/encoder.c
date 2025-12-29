@@ -46,14 +46,35 @@ typedef struct
 // CW sequence: 00→01→11→10→00 (each transition = +1)
 // CCW sequence: 00→10→11→01→00 (each transition = -1)
 static const quadrature_transition_t quadrature_table[4][2][2] = {
-    {{{QSTATE_00, 0, false}, {QSTATE_01, 1, true}},
-     {{QSTATE_10, -1, true}, {QSTATE_11, 0, false}}},
-    {{{QSTATE_00, -1, true}, {QSTATE_01, 0, false}},
-     {{QSTATE_11, 1, true}, {QSTATE_10, 0, false}}},
-    {{{QSTATE_11, 1, true}, {QSTATE_10, 0, false}},
-     {{QSTATE_00, -1, true}, {QSTATE_01, 0, false}}},
-    {{{QSTATE_10, -1, true}, {QSTATE_11, 0, false}},
-     {{QSTATE_01, 1, true}, {QSTATE_00, 0, false}}}};
+    // From state 00 (A=0, B=0)
+    {
+      {{QSTATE_00, 0, false},    // [0][0][0]: 00→00 no change (invalid)
+       {QSTATE_01, 1, true}},    // [0][0][1]: 00→01 CW +1
+      {{QSTATE_10, -1, true},    // [0][1][0]: 00→10 CCW -1
+       {QSTATE_11, 0, false}}    // [0][1][1]: 00→11 diagonal (invalid)
+    },
+    // From state 01 (A=0, B=1)
+    {
+      {{QSTATE_00, -1, true},    // [1][0][0]: 01→00 CCW -1
+       {QSTATE_01, 0, false}},   // [1][0][1]: 01→01 no change (invalid)
+      {{QSTATE_10, 0, false},    // [1][1][0]: 01→10 diagonal (invalid)
+       {QSTATE_11, 1, true}}     // [1][1][1]: 01→11 CW +1
+    },
+    // From state 10 (A=1, B=0)
+    {
+      {{QSTATE_00, 1, true},     // [2][0][0]: 10→00 CW +1
+       {QSTATE_01, 0, false}},   // [2][0][1]: 10→01 diagonal (invalid)
+      {{QSTATE_10, 0, false},    // [2][1][0]: 10→10 no change (invalid)
+       {QSTATE_11, -1, true}}    // [2][1][1]: 10→11 CCW -1
+    },
+    // From state 11 (A=1, B=1)
+    {
+      {{QSTATE_00, 0, false},    // [3][0][0]: 11→00 diagonal (invalid)
+       {QSTATE_01, -1, true}},   // [3][0][1]: 11→01 CCW -1
+      {{QSTATE_10, 1, true},     // [3][1][0]: 11→10 CW +1
+       {QSTATE_11, 0, false}}    // [3][1][1]: 11→11 no change (invalid)
+    }
+};
 #pragma GCC diagnostic pop
 
 static quadrature_state_t current_quadrature_state = QSTATE_00;
@@ -62,13 +83,11 @@ void encoder_init(void)
 {
 
   // SAME70 PIO Configuration for encoder inputs
-  // Configure PB16, PB17 as inputs with pull-ups and interrupts
   PORTB_PinSetInput(ENCODER_A_PIN);
   PORTB_PinSetInput(ENCODER_B_PIN);
   PORTB_PinSetPullUp(ENCODER_A_PIN);
   PORTB_PinSetPullUp(ENCODER_B_PIN);
 
-  // Configure PA28 as input with pull-up
   PORTA_PinSetInput(ENCODER_Z_PIN);
   PORTA_PinSetPullUp(ENCODER_Z_PIN);
 
@@ -124,56 +143,6 @@ void encoder_update(void)
   {
     return;
   }
-#ifdef __XC32
-
-  bool a_new = PORTB_PinGet(ENCODER_A_PIN);
-  bool b_new = PORTB_PinGet(ENCODER_B_PIN);
-  bool z_new = PORTA_PinGet(ENCODER_Z_PIN);
-
-  if (a_new != encoder.a_state || b_new != encoder.b_state)
-  {
-    const quadrature_transition_t *transition =
-        &quadrature_table[current_quadrature_state][a_new][b_new];
-
-    if (transition->valid)
-    {
-      if (transition->direction != 0)
-      {
-        encoder.position += transition->direction;
-        encoder.pulse_count++;
-
-        encoder.direction = transition->direction;
-
-        encoder.position_degrees =
-            (encoder.position * 360) / ENCODER_PULSES_PER_REVOLUTION;
-        if (encoder.position_degrees < 0)
-        {
-          encoder.position_degrees += 360;
-        }
-        if (encoder.position_degrees >= 360)
-        {
-          encoder.position_degrees -= 360;
-        }
-      }
-
-      current_quadrature_state = transition->new_state;
-    }
-    else
-    {
-      encoder.error_count++;
-    }
-
-    encoder.a_state = a_new;
-    encoder.b_state = b_new;
-  }
-
-  if (z_new != encoder.z_state && z_new)
-  {
-    encoder.position = 0;
-    encoder.position_degrees = 0;
-  }
-  encoder.z_state = z_new;
-#endif
 
   uint32_t current_time = millis();
   if (current_time != encoder.last_update_time)
@@ -182,6 +151,25 @@ void encoder_update(void)
         encoder.direction * 1000 / (current_time - encoder.last_update_time);
     encoder.last_update_time = current_time;
   }
+}
+
+void encoder_enable(bool enable){
+  encoder.enabled = enable;
+  if (!enable)
+  {
+    encoder.velocity = 0;
+    encoder.direction = 0;
+  }
+}
+
+void encoder_reset_position(void){
+  encoder.position = 0;
+  encoder.position_degrees = 0;
+  encoder.pulse_count = 0;
+  encoder.velocity = 0;
+  encoder.direction = 0;
+  encoder.line_a_pulses = 0;
+  encoder.line_b_pulses = 0;
 }
 
 int32_t encoder_get_position(void) { return encoder.position; }
@@ -357,5 +345,7 @@ void encoder_test_print_state(void){
   uart_print_value("Position Degrees: ", encoder.position_degrees);
   uart_print_value("Pulse Count: ", encoder.pulse_count);
   uart_print_value("Error Count: ", encoder.error_count);
+  uart_print_value("A: ", encoder.a_state);
+  uart_print_value("B: ", encoder.b_state);
   uart_print_debug("\r\n");
 }
