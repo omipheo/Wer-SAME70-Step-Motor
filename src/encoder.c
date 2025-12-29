@@ -21,51 +21,12 @@ encoder_state_t encoder = {
     .line_b_pulses = 0,
 };
 
-typedef enum
-{
-  QSTATE_00 = 0,
-  QSTATE_01 = 1,
-  QSTATE_10 = 2,
-  QSTATE_11 = 3
-} quadrature_state_t;
-
-typedef struct
-{
-  quadrature_state_t new_state;
-  int32_t direction;
-  bool valid;
-} quadrature_transition_t;
-
-
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wunused-const-variable"
-// Correct quadrature state transition table
-// Index: [current_state][a_new][b_new]
-// Each entry: {next_state, direction, valid}
+// Simple state-based quadrature decoder
+// Treats A and B as a 2-bit binary number (A is MSB, B is LSB)
 // States: 00=0, 01=1, 10=2, 11=3
-// CW sequence: 00→01→11→10→00 (each transition = +1)
-// CCW sequence: 00→10→11→01→00 (each transition = -1)
-static const quadrature_transition_t quadrature_table[4][2][2] = {
-    {
-      {{QSTATE_00, 0, false}, {QSTATE_01, 1, true}},
-      {{QSTATE_10, -1, true}, {QSTATE_11, 0, false}}
-    },
-    {
-      {{QSTATE_00, -1, true}, {QSTATE_01, 0, false}},
-      {{QSTATE_11, 1, true}, {QSTATE_10, 0, false}}
-    },
-    {
-      {{QSTATE_11, 1, true}, {QSTATE_10, 0, false}},
-      {{QSTATE_00, -1, true}, {QSTATE_01, 0, false}}
-    },
-    {
-      {{QSTATE_10, -1, true}, {QSTATE_11, 0, false}},
-      {{QSTATE_01, 1, true}, {QSTATE_00, 0, false}}
-    }
-};
-#pragma GCC diagnostic pop
-
-static quadrature_state_t current_quadrature_state = QSTATE_00;
+// CW rotation: States increment (0→1→2→3→0)
+// CCW rotation: States decrement (0→3→2→1→0)
+static uint8_t last_encoded = 0;
 
 void encoder_init(void)
 {
@@ -76,42 +37,32 @@ void encoder_init(void)
   PORTB_PinSetPullUp(ENCODER_A_PIN);
   PORTB_PinSetPullUp(ENCODER_B_PIN);
 
-  PORTA_PinSetInput(ENCODER_Z_PIN);
-  PORTA_PinSetPullUp(ENCODER_Z_PIN);
+  // NOTE: Z channel not configured - LPD3806-1024BM-G5-24C is a 2-channel encoder (no Z wire)
+  // PORTA_PinSetInput(ENCODER_Z_PIN);
+  // PORTA_PinSetPullUp(ENCODER_Z_PIN);
 
   // Enable interrupts on both edges for A and B
   // SAME70 PIO interrupt configuration:
-  // AIMER = Additional Interrupt Mode Enable Register (enables additional
-  // interrupt modes) ESR = Edge/Level Selection Register (edge detection)
-  // REHLSR = Rising Edge/High Level Selection Register (both edges)
-  PIOB->PIO_AIMER = (1UL << ENCODER_A_PIN) |
-                         (1UL << ENCODER_B_PIN); // Enable additional interrupt modes
-  PIOB->PIO_ESR = (1UL << ENCODER_A_PIN) |
-                       (1UL << ENCODER_B_PIN); // Edge detection (not level)
-  PIOB->PIO_REHLSR = (1UL << ENCODER_A_PIN) |
-                          (1UL << ENCODER_B_PIN); // Both edges (rising and falling)
+  // AIMER = Additional Interrupt Mode Enable Register (enables additional interrupt modes)
+  // ESR = Edge/Level Selection Register (edge detection)
+  // AIMDR = Additional Interrupt Mode Disable Register (both edges mode)
+  PIOB->PIO_AIMER = (1UL << ENCODER_A_PIN) | (1UL << ENCODER_B_PIN);  // Enable additional interrupt modes
+  PIOB->PIO_ESR = (1UL << ENCODER_A_PIN) | (1UL << ENCODER_B_PIN);    // Edge detection (not level)
+  PIOB->PIO_AIMDR = (1UL << ENCODER_A_PIN) | (1UL << ENCODER_B_PIN);  // Both edges (not single edge)
 
   // Enable interrupts for encoder A and B pins
   PIOB->PIO_IER = (1UL << ENCODER_A_PIN) | (1UL << ENCODER_B_PIN);
 
-  // Enable interrupts on rising edge for Z
-  PIOA->PIO_AIMER = (1UL << ENCODER_Z_PIN);
-  PIOA->PIO_ESR = (1UL << ENCODER_Z_PIN);    // Edge detection
-  PIOA->PIO_REHLSR = (1UL << ENCODER_Z_PIN); // Rising edge only
-  PIOA->PIO_IER = (1UL << ENCODER_Z_PIN);
-
-  // Enable PIO interrupts in NVIC
-  NVIC_SetPriority(PIOA_IRQn, 1);
+  // Enable PIO interrupts in NVIC (PIOA not needed since no Z channel)
   NVIC_SetPriority(PIOB_IRQn, 1);
-  NVIC_EnableIRQ(PIOA_IRQn);
   NVIC_EnableIRQ(PIOB_IRQn);
 
   encoder.a_state = PORTB_PinGet(ENCODER_A_PIN);
   encoder.b_state = PORTB_PinGet(ENCODER_B_PIN);
-  encoder.z_state = PORTA_PinGet(ENCODER_Z_PIN);
+  encoder.z_state = false;  // No Z channel on LPD3806-1024BM-G5-24C
 
-  current_quadrature_state =
-      (encoder.a_state ? 2 : 0) | (encoder.b_state ? 1 : 0);
+  // Initialize last_encoded with current state (A is MSB, B is LSB)
+  last_encoded = (encoder.a_state << 1) | encoder.b_state;
 
   encoder.position = 0;
   encoder.position_degrees = 0;
@@ -209,41 +160,82 @@ void encoder_process_transition(bool a_new, bool b_new)
   }
   processing_encoder = true;
 
-  // Check if state actually changed
-  if (a_new == encoder.a_state && b_new == encoder.b_state)
+  if (!encoder.enabled)
   {
     processing_encoder = false;
     return;
   }
 
-  const quadrature_transition_t *transition =
-      &quadrature_table[current_quadrature_state][a_new][b_new];
-  if (transition->valid)
-  {
-    if (transition->direction != 0)
-    {
-      encoder.position += transition->direction;
-      encoder.pulse_count++;
-      encoder.direction = transition->direction;
-      encoder.position_degrees =
-          (encoder.position * 360) / ENCODER_PULSES_PER_REVOLUTION;
-      if (encoder.position_degrees < 0)
-      {
-        encoder.position_degrees += 360;
-      }
-      if (encoder.position_degrees >= 360)
-      {
-        encoder.position_degrees -= 360;
-      }
-    }
-    current_quadrature_state = transition->new_state;
-  }
-  else
-  {
-    encoder.error_count++;
-  }
+  // Update current states
   encoder.a_state = a_new;
   encoder.b_state = b_new;
+
+  // Encode current state as 2-bit value (A is MSB, B is LSB)
+  uint8_t current_encoded = (a_new << 1) | b_new;
+
+  // Quadrature decoding using Gray code properties
+  // Gray code sequence - only ONE bit changes at a time:
+  // CW:  00 → 01 → 11 → 10 → 00 (states: 0→1→3→2→0)
+  // CCW: 00 → 10 → 11 → 01 → 00 (states: 0→2→3→1→0)
+  //
+  // Direction detection formula: sum = (last_A XOR new_B) - (new_A XOR last_B)
+  // CW always produces sum = +1
+  // CCW always produces sum = -1
+  
+  int8_t direction = 0;
+  bool valid = false;
+
+  // Check if state actually changed
+  if (current_encoded != last_encoded)
+  {
+    uint8_t last_a = (last_encoded >> 1) & 1;
+    uint8_t last_b = last_encoded & 1;
+    
+    // Calculate Gray code direction
+    int8_t sum = (last_a ^ b_new) - (a_new ^ last_b);
+    
+    if (sum == 1)
+    {
+      // Clockwise
+      direction = ENCODER_DIR_CW;
+      encoder.position++;
+      encoder.pulse_count++;
+      valid = true;
+    }
+    else if (sum == -1)
+    {
+      // Counter-clockwise
+      direction = ENCODER_DIR_CCW;
+      encoder.position--;
+      encoder.pulse_count++;
+      valid = true;
+    }
+    else
+    {
+      // Invalid transition (both bits changed or calculation error)
+      encoder.error_count++;
+      valid = false;
+    }
+  }
+
+  if (valid)
+  {
+    encoder.direction = direction;
+
+    // Update position in degrees
+    encoder.position_degrees = (encoder.position * 360) / ENCODER_PULSES_PER_REVOLUTION;
+    if (encoder.position_degrees < 0)
+    {
+      encoder.position_degrees += 360;
+    }
+    if (encoder.position_degrees >= 360)
+    {
+      encoder.position_degrees -= 360;
+    }
+  }
+
+  // Store current state for next transition
+  last_encoded = current_encoded;
 
   processing_encoder = false;
 }
@@ -264,31 +256,6 @@ void encoder_b_interrupt_handler(void)
   bool b_new = PORTB_PinGet(ENCODER_B_PIN);
 
   encoder_process_transition(a_new, b_new);
-}
-
-void encoder_z_interrupt_handler(void)
-{
-
-  bool z_new = PORTA_PinGet(ENCODER_Z_PIN);
-
-  if (z_new)
-  {
-    encoder.position = 0;
-    encoder.position_degrees = 0;
-  }
-  encoder.z_state = z_new;
-}
-
-// SAME70 PIO Interrupt Handlers
-void irq_handler_pioa(void)
-{
-  uint32_t status = PIOA->PIO_ISR;
-
-  // Check if encoder Z pin triggered interrupt
-  if (status & (1UL << ENCODER_Z_PIN))
-  {
-    encoder_z_interrupt_handler();
-  }
 }
 
 void irq_handler_piob(void)
@@ -329,18 +296,17 @@ void encoder_test_simulate_rotation(int pulses, bool clockwise){
 }
 
 void encoder_test_print_state(void){
-  uart_print_value("Position: ", encoder.position);
+  uint8_t current_state = (encoder.a_state << 1) | encoder.b_state;
+  uart_print_value("State: ", current_state);
+  uart_print_debug(" | ");
+  uart_print_value("A: ", encoder.a_state);
+  uart_print_debug(" | ");
+  uart_print_value("B: ", encoder.b_state);
+  uart_print_debug(" | ");
+  uart_print_value("Dir: ", encoder.direction);
+  uart_print_debug(" | ");
+  uart_print_value("Pos: ", encoder.position);
+  uart_print_debug(" | ");
+  uart_print_value("Errors: ", encoder.error_count);
   uart_print_debug("\r\n");
-  uart_print_value("Position Degrees: ", encoder.position_degrees);
-  uart_print_debug("\r\n");
-  uart_print_value("Pulse Count: ", encoder.pulse_count);
-  uart_print_debug("\r\n");
-  uart_print_value("Error Count: ", encoder.error_count);
-  uart_print_debug("\r\n");
-  uart_print_value("A State: ", encoder.a_state);
-  uart_print_debug("\r\n");
-  uart_print_value("B state: ", encoder.b_state);
-  uart_print_debug("\r\n");
-  uart_print_value("Direction: ", encoder.direction);
-  uart_print_debug("\r\n\r\n");
 }
