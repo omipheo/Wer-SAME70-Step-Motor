@@ -78,8 +78,8 @@ int main(void){
   while (1) {
     encoder_update();
     load_cell_update();
-    //uart_send_binary_data();
-    encoder_test_print_state();
+    uart_send_binary_data();
+    //encoder_test_print_state();
     delay_ms(200);
   }
 #endif
