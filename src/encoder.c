@@ -46,33 +46,21 @@ typedef struct
 // CW sequence: 00→01→11→10→00 (each transition = +1)
 // CCW sequence: 00→10→11→01→00 (each transition = -1)
 static const quadrature_transition_t quadrature_table[4][2][2] = {
-    // From state 00 (A=0, B=0)
     {
-      {{QSTATE_00, 0, false},    // [0][0][0]: 00→00 no change (invalid)
-       {QSTATE_01, 1, true}},    // [0][0][1]: 00→01 CW +1
-      {{QSTATE_10, -1, true},    // [0][1][0]: 00→10 CCW -1
-       {QSTATE_11, 0, false}}    // [0][1][1]: 00→11 diagonal (invalid)
+      {{QSTATE_00, 0, false}, {QSTATE_01, 1, true}},
+      {{QSTATE_10, -1, true}, {QSTATE_11, 0, false}}
     },
-    // From state 01 (A=0, B=1)
     {
-      {{QSTATE_00, -1, true},    // [1][0][0]: 01→00 CCW -1
-       {QSTATE_01, 0, false}},   // [1][0][1]: 01→01 no change (invalid)
-      {{QSTATE_10, 0, false},    // [1][1][0]: 01→10 diagonal (invalid)
-       {QSTATE_11, 1, true}}     // [1][1][1]: 01→11 CW +1
+      {{QSTATE_00, -1, true}, {QSTATE_01, 0, false}},
+      {{QSTATE_11, 1, true}, {QSTATE_10, 0, false}}
     },
-    // From state 10 (A=1, B=0)
     {
-      {{QSTATE_00, 1, true},     // [2][0][0]: 10→00 CW +1
-       {QSTATE_01, 0, false}},   // [2][0][1]: 10→01 diagonal (invalid)
-      {{QSTATE_10, 0, false},    // [2][1][0]: 10→10 no change (invalid)
-       {QSTATE_11, -1, true}}    // [2][1][1]: 10→11 CCW -1
+      {{QSTATE_11, 1, true}, {QSTATE_10, 0, false}},
+      {{QSTATE_00, -1, true}, {QSTATE_01, 0, false}}
     },
-    // From state 11 (A=1, B=1)
     {
-      {{QSTATE_00, 0, false},    // [3][0][0]: 11→00 diagonal (invalid)
-       {QSTATE_01, -1, true}},   // [3][0][1]: 11→01 CCW -1
-      {{QSTATE_10, 1, true},     // [3][1][0]: 11→10 CW +1
-       {QSTATE_11, 0, false}}    // [3][1][1]: 11→11 no change (invalid)
+      {{QSTATE_10, -1, true}, {QSTATE_11, 0, false}},
+      {{QSTATE_01, 1, true}, {QSTATE_00, 0, false}}
     }
 };
 #pragma GCC diagnostic pop
@@ -342,10 +330,17 @@ void encoder_test_simulate_rotation(int pulses, bool clockwise){
 
 void encoder_test_print_state(void){
   uart_print_value("Position: ", encoder.position);
-  uart_print_value("Position Degrees: ", encoder.position_degrees);
-  uart_print_value("Pulse Count: ", encoder.pulse_count);
-  uart_print_value("Error Count: ", encoder.error_count);
-  uart_print_value("A: ", encoder.a_state);
-  uart_print_value("B: ", encoder.b_state);
   uart_print_debug("\r\n");
+  uart_print_value("Position Degrees: ", encoder.position_degrees);
+  uart_print_debug("\r\n");
+  uart_print_value("Pulse Count: ", encoder.pulse_count);
+  uart_print_debug("\r\n");
+  uart_print_value("Error Count: ", encoder.error_count);
+  uart_print_debug("\r\n");
+  uart_print_value("A State: ", encoder.a_state);
+  uart_print_debug("\r\n");
+  uart_print_value("B state: ", encoder.b_state);
+  uart_print_debug("\r\n");
+  uart_print_value("Direction: ", encoder.direction);
+  uart_print_debug("\r\n\r\n");
 }
