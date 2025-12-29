@@ -10,7 +10,7 @@
 
 #define BUADRATE  115200
 //#define EN_SW  1
-#define ENCODER_TEST 1
+//#define ENCODER_TEST 1
 
 #ifdef EN_SW
 lock_state_t motor_sw_state = LOCK_STATE_INVALID;
@@ -74,15 +74,14 @@ int main(void){
     delay_ms(200);
   }
 #else
-  /*
+
   while (1) {
     encoder_update();
     load_cell_update();
     uart_send_binary_data();
     delay_ms(200);
   }
-  */
-
+#endif
 #ifdef ENCODER_TEST
   /*  Test 1: Simulate 1 fulll rotation clockwise */
   encoder_test_simulate_rotation(1024, true);
@@ -103,6 +102,5 @@ int main(void){
   while(1){
     delay_ms(1000);
   }
-#endif
 #endif
 }
