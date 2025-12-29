@@ -83,6 +83,10 @@ size: $(BUILD)/$(BIN).elf
 	@echo size:
 	@$(SIZE) -t $^
 
+flash: $(BUILD)/$(BIN).bin
+	@echo Flashing to ATSAME70...
+	openocd -f interface/cmsis-dap.cfg -f target/atsamv.cfg -c "program $(BUILD)/$(BIN).bin verify reset exit 0x00400000"
+
 clean:
 	@echo clean
 	@-$(RM) $(BUILD)
