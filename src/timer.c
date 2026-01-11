@@ -40,7 +40,7 @@ void timer_set_period(uint32_t period)
 void timer_start(void)
 {
   // Enable and start TC0 channel 0
-  TC0->TcChannel[0].TC_CCR = 2 | TC_CCR_SWTRG_Msk;
+  TC0->TcChannel[0].TC_CCR = TC_CCR_CLKEN_Msk | TC_CCR_SWTRG_Msk;
 }
 
 void timer_stop(void)
