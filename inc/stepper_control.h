@@ -5,9 +5,9 @@
 
 // SAME70 Xplained Ultra Stepper Motor Pin definitions - using pin numbers
 // within port Pin numbers are 0-31 for each PIO port (PIOA, PIOB, etc.)
-#define STEP_PIN 7   // PA7 (PIOA pin 7)
-#define DIR_PIN 8    // PB8 (PIOB pin 8)
-#define ENABLE_PIN 9 // PB9 (PIOB pin 9)
+#define STEP_PIN 6   // PA6 (PIOA pin 6)
+#define DIR_PIN 1    // PB1 (PIOB pin 1)
+#define ENABLE_PIN 13 // PB13 (PIOB pin 13)
 
 typedef struct
 {
