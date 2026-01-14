@@ -242,6 +242,35 @@ void uart_print_debug(const char *message)
   uart_send_string("\r\n");
 }
 
+void uart_print_debug_number(uint32_t number)
+{
+  // Convert unsigned 32-bit number to string and send via UART
+  // Handle special case of 0
+  if (number == 0)
+  {
+    uart_send_byte('0');
+    return;
+  }
+
+  // Buffer to store digits in reverse order
+  char buffer[10];  // 32-bit max is 4,294,967,295 (10 digits)
+  int32_t index = 0;
+
+  // Extract digits from right to left
+  while (number > 0 && index < 10)
+  {
+    buffer[index] = '0' + (number % 10);
+    number /= 10;
+    index++;
+  }
+
+  // Send digits in correct order (reverse of extraction)
+  for (int32_t i = index - 1; i >= 0; i--)
+  {
+    uart_send_byte(buffer[i]);
+  }
+}
+
 void uart_print_value(const char *name, int32_t value)
 {
   uart_send_string(name);

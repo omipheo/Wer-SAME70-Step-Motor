@@ -11,6 +11,7 @@
 #define BUADRATE  115200
 //#define EN_SW  1
 //#define ENCODER_TEST 1
+#define TEST_EN_DIR_SIGNALS 1
 
 #ifdef EN_SW
 lock_state_t motor_sw_state = LOCK_STATE_INVALID;
@@ -26,6 +27,47 @@ int main(void){
   encoder_init();
   load_cell_init();
 
+#ifdef TEST_EN_DIR_SIGNALS
+  // Test mode: Initialize pins but do not run motor
+  uart_print_debug("\r\n========================================\r\n");
+  uart_print_debug("STEPPER MOTOR EN/DIR SIGNAL TEST MODE\r\n");
+  uart_print_debug("Motor is NOT connected - testing control signals only\r\n");
+  uart_print_debug("========================================\r\n");
+  
+  delay_ms(1000);
+  
+  // Test 1: Basic EN/DIR sequence
+  uart_print_debug("\r\nTest 1: EN/DIR Signal Sequence\r\n");
+  stepper_test_en_dir_sequence();
+  
+  delay_ms(1000);
+  
+  // Test 2: EN signal toggling (1 second intervals for 5 seconds)
+  uart_print_debug("\r\nTest 2: EN Signal Toggle Test\r\n");
+  stepper_test_en_toggle(5000, 1000);
+  
+  delay_ms(1000);
+  
+  // Test 3: DIR signal toggling (500ms intervals for 4 seconds)
+  uart_print_debug("\r\nTest 3: DIR Signal Toggle Test\r\n");
+  stepper_test_dir_toggle(4000, 500);
+  
+  delay_ms(1000);
+  
+  uart_print_debug("\r\n========================================\r\n");
+  uart_print_debug("ALL EN/DIR TESTS COMPLETE\r\n");
+  uart_print_debug("Signals can now be monitored with oscilloscope:\r\n");
+  uart_print_debug("  EN (Enable):   PB13\r\n");
+  uart_print_debug("  DIR (Direction): PB1\r\n");
+  uart_print_debug("========================================\r\n\r\n");
+  
+  // Hold in main loop and monitor
+  while(1) {
+    delay_ms(1000);
+  }
+  
+#else
+  
   stepper_set_frequency(1);
   stepper_set_amplitude(2);
   stepper_set_direction(true);
@@ -83,6 +125,8 @@ int main(void){
     delay_ms(200);
   }
 #endif
+#endif // TEST_EN_DIR_SIGNALS
+
 #ifdef ENCODER_TEST
   /*  Test 1: Simulate 1 fulll rotation clockwise */
   encoder_test_simulate_rotation(1024, true);
