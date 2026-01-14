@@ -23,7 +23,9 @@ int main(void){
   uart_init(BUADRATE);
 
   stepper_init();
+#ifdef EN_SW
   switch_init();
+#endif
   encoder_init();
   load_cell_init();
 
