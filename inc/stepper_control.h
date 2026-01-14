@@ -85,6 +85,12 @@ void stepper_set_direction(bool direction);
 void stepper_enable(void);
 void stepper_reset_position(void);
 
+// Test functions for EN and DIR signals
+void stepper_test_en_dir_signals(void);
+void stepper_test_en_toggle(uint32_t duration_ms, uint32_t interval_ms);
+void stepper_test_dir_toggle(uint32_t duration_ms, uint32_t interval_ms);
+void stepper_test_en_dir_sequence(void);
+
 extern stepper_control_t stepper;
 extern motor_status_t motor_status;
 

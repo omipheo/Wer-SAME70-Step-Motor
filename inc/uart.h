@@ -53,6 +53,7 @@ bool uart_verify_checksum(const uint8_t *data, uint16_t length,
 
 /**** UART Debugging *****/
 void uart_print_debug(const char *message);
+void uart_print_debug_number(uint32_t number);
 void uart_print_value(const char *name, int32_t value);
 void uart_print_float(const char *name, float value);
 

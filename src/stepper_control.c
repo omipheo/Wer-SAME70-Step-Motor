@@ -6,6 +6,7 @@
 #include "cordic.h"
 #include "timer.h"
 #include "pio_config.h"
+#include "uart.h"
 
 static int32_t phase_increment_fixed = 0;
 static int32_t amplitude_fixed = 0;
@@ -273,4 +274,162 @@ void stepper_reset_position(void)
   stepper.rotate_angle = 0;
   last_sine_value = 0;
   step = 0;
+}
+
+// ============================================================================
+// TEST FUNCTIONS FOR EN AND DIR SIGNALS - NO STEP SIGNAL GENERATION
+// ============================================================================
+// These functions test the Enable (EN) and Direction (DIR) signals 
+// independently without sending any STEP pulses to the motor driver
+
+void stepper_test_en_dir_signals(void)
+{
+  // Initialize both pins to outputs (should already be done in stepper_init)
+  // But ensure they are in a known safe state
+  PORTB_PinClear(ENABLE_PIN);    // EN = LOW (Disabled)
+  PORTB_PinSet(DIR_PIN);          // DIR = HIGH (default direction)
+  delay_ms(100);
+}
+
+/**
+ * Test EN signal by toggling it with specified interval
+ * @param duration_ms: Total test duration in milliseconds
+ * @param interval_ms: Time interval for each EN state (HIGH/LOW) in milliseconds
+ * 
+ * Example: stepper_test_en_toggle(5000, 500) toggles EN every 500ms for 5 seconds
+ */
+void stepper_test_en_toggle(uint32_t duration_ms, uint32_t interval_ms)
+{
+  uint32_t elapsed = 0;
+  bool en_state = false;
+  
+  // Clear DIR to avoid any accidental motor movement
+  PORTB_PinClear(DIR_PIN);
+  delay_ms(50);
+  
+  uart_print_debug("Starting EN signal test...\r\n");
+  uart_print_debug("EN will toggle every ");
+  uart_print_debug_number(interval_ms);
+  uart_print_debug(" ms for ");
+  uart_print_debug_number(duration_ms);
+  uart_print_debug(" ms\r\n");
+  
+  while (elapsed < duration_ms)
+  {
+    if (en_state)
+    {
+      PORTB_PinSet(ENABLE_PIN);
+      uart_print_debug("EN=HIGH (motor enabled)\r\n");
+    }
+    else
+    {
+      PORTB_PinClear(ENABLE_PIN);
+      uart_print_debug("EN=LOW (motor disabled)\r\n");
+    }
+    
+    delay_ms(interval_ms);
+    elapsed += interval_ms;
+    en_state = !en_state;
+  }
+  
+  // Safety: disable at end
+  PORTB_PinClear(ENABLE_PIN);
+  uart_print_debug("EN test complete. Motor disabled.\r\n");
+}
+
+/**
+ * Test DIR signal by toggling it with specified interval
+ * @param duration_ms: Total test duration in milliseconds
+ * @param interval_ms: Time interval for each DIR state in milliseconds
+ * 
+ * Example: stepper_test_dir_toggle(5000, 1000) toggles DIR every second for 5 seconds
+ */
+void stepper_test_dir_toggle(uint32_t duration_ms, uint32_t interval_ms)
+{
+  uint32_t elapsed = 0;
+  bool dir_state = false;
+  
+  // Disable motor during test
+  PORTB_PinClear(ENABLE_PIN);
+  delay_ms(50);
+  
+  uart_print_debug("Starting DIR signal test...\r\n");
+  uart_print_debug("DIR will toggle every ");
+  uart_print_debug_number(interval_ms);
+  uart_print_debug(" ms for ");
+  uart_print_debug_number(duration_ms);
+  uart_print_debug(" ms\r\n");
+  
+  while (elapsed < duration_ms)
+  {
+    if (dir_state)
+    {
+      PORTB_PinSet(DIR_PIN);
+      uart_print_debug("DIR=HIGH\r\n");
+    }
+    else
+    {
+      PORTB_PinClear(DIR_PIN);
+      uart_print_debug("DIR=LOW\r\n");
+    }
+    
+    delay_ms(interval_ms);
+    elapsed += interval_ms;
+    dir_state = !dir_state;
+  }
+  
+  uart_print_debug("DIR test complete.\r\n");
+}
+
+/**
+ * Comprehensive sequence test for EN and DIR signals
+ * Tests all four combinations:
+ * 1. EN=LOW, DIR=LOW
+ * 2. EN=LOW, DIR=HIGH
+ * 3. EN=HIGH, DIR=LOW
+ * 4. EN=HIGH, DIR=HIGH
+ */
+void stepper_test_en_dir_sequence(void)
+{
+  uint32_t state_duration = 2000;  // 2 seconds per state
+  
+  uart_print_debug("\r\n========================================\r\n");
+  uart_print_debug("EN/DIR Signal Sequence Test\r\n");
+  uart_print_debug("Each state will be held for ");
+  uart_print_debug_number(state_duration);
+  uart_print_debug(" ms\r\n");
+  uart_print_debug("========================================\r\n");
+  
+  // State 1: EN=LOW, DIR=LOW
+  uart_print_debug("\r\n[STATE 1] EN=LOW, DIR=LOW (Disabled, CW)\r\n");
+  PORTB_PinClear(ENABLE_PIN);
+  PORTB_PinClear(DIR_PIN);
+  delay_ms(state_duration);
+  
+  // State 2: EN=LOW, DIR=HIGH
+  uart_print_debug("[STATE 2] EN=LOW, DIR=HIGH (Disabled, CCW)\r\n");
+  PORTB_PinClear(ENABLE_PIN);
+  PORTB_PinSet(DIR_PIN);
+  delay_ms(state_duration);
+  
+  // State 3: EN=HIGH, DIR=LOW
+  uart_print_debug("[STATE 3] EN=HIGH, DIR=LOW (Enabled, CW)\r\n");
+  PORTB_PinSet(ENABLE_PIN);
+  PORTB_PinClear(DIR_PIN);
+  delay_ms(state_duration);
+  
+  // State 4: EN=HIGH, DIR=HIGH
+  uart_print_debug("[STATE 4] EN=HIGH, DIR=HIGH (Enabled, CCW)\r\n");
+  PORTB_PinSet(ENABLE_PIN);
+  PORTB_PinSet(DIR_PIN);
+  delay_ms(state_duration);
+  
+  // Return to safe state
+  uart_print_debug("\r\n[SAFE STATE] EN=LOW, DIR=HIGH\r\n");
+  PORTB_PinClear(ENABLE_PIN);
+  PORTB_PinSet(DIR_PIN);
+  delay_ms(500);
+  
+  uart_print_debug("\r\nEN/DIR Signal Sequence Test Complete\r\n");
+  uart_print_debug("========================================\r\n\r\n");
 }
