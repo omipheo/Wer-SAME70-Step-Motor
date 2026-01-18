@@ -72,45 +72,14 @@ void stepper_update(void)
 
   stepper.phase_angle += phase_increment_fixed;
 
+  // Wrap phase angle to stay within one complete cycle (0 to 2π)
   if (stepper.phase_angle >= (uint32_t)full_period_limit_fixed)
   {
-    int32_t step_count_delta = 0 - step;
-    int32_t abs_step_count_delta =
-        (step_count_delta >= 0) ? step_count_delta : -step_count_delta;
-    if (abs_step_count_delta > 0)
-    {
-      while (abs_step_count_delta)
-      {
-        PORTB_PinSet(DIR_PIN);
-        delay_us(10);
-        PORTA_PinSet(STEP_PIN);
-        delay_us(10);
-        PORTA_PinClear(STEP_PIN);
-        delay_us(10);
-        stepper.step_count++;
-        abs_step_count_delta--;
-      }
-    }
-    else
-    {
-      while (abs_step_count_delta)
-      {
-        PORTB_PinClear(DIR_PIN);
-        delay_us(10);
-        PORTA_PinSet(STEP_PIN);
-        delay_us(10);
-        PORTA_PinClear(STEP_PIN);
-        delay_us(10);
-        stepper.step_count++;
-        abs_step_count_delta--;
-      }
-    }
-    stepper.phase_angle = 0;
+    stepper.phase_angle -= (uint32_t)full_period_limit_fixed;
+    // Reset step tracking variables for next cycle
     stepper.step_count = 0;
     stepper.rotate_angle = 0;
-    last_sine_value = 0;
     step = 0;
-    return;
   }
 
   // Calculate sine value for current phase (returns value in range -1 to +1 in
