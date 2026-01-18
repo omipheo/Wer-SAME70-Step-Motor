@@ -70,7 +70,7 @@ int main(void){
   
 #else
   
-  stepper_set_frequency(1);
+  stepper_set_frequency(0.1);
   stepper_set_amplitude(2);
   stepper_set_direction(true);
 #ifndef EN_SW
