@@ -8,8 +8,8 @@
 
 // SAME70 Timer Configuration
 // TC0 Channel 0, MCK = 150MHz
-#define TIMER_FREQUENCY_HZ 937500 // Target timer frequency
-#define TIMER_PRESCALER 8         // SAME70 TC prescaler (MCK/8 = 18.75MHz)
+#define TIMER_FREQUENCY_HZ 18750000 // Actual timer frequency: MCK/8 = 150MHz/8 = 18.75MHz
+#define TIMER_PRESCALER 8           // SAME70 TC prescaler (MCK/8 = 18.75MHz)
 
 void timer_interrupt_handler(void);
 void timer_init(void);
