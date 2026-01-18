@@ -12,6 +12,7 @@
 //#define EN_SW  1
 //#define ENCODER_TEST 1
 //#define TEST_EN_DIR_SIGNALS 1
+//#define UART_LOGS 1
 
 #ifdef EN_SW
 lock_state_t motor_sw_state = LOCK_STATE_INVALID;
@@ -122,7 +123,11 @@ int main(void){
   while (1) {
     encoder_update();
     load_cell_update();
+
+#ifdef UART_LOGS
     uart_send_binary_data();
+#endif /* UART_LOGS */
+
     //encoder_test_print_state();
     delay_ms(200);
   }
