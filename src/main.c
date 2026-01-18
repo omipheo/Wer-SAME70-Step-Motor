@@ -11,7 +11,7 @@
 #define BUADRATE  115200
 //#define EN_SW  1
 //#define ENCODER_TEST 1
-#define TEST_EN_DIR_SIGNALS 1
+//#define TEST_EN_DIR_SIGNALS 1
 
 #ifdef EN_SW
 lock_state_t motor_sw_state = LOCK_STATE_INVALID;
