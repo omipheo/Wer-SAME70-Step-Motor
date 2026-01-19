@@ -113,6 +113,10 @@ void stepper_update(void)
       PORTB_PinClear(DIR_PIN);
     }
     delay_us(5); // Small delay for direction setup time
+    
+    // Reset last_sine_value when direction changes to ensure continuous STEP generation
+    // This prevents a gap when the sinusoidal transitions from forward to backward motion
+    last_sine_value = -amplitude_fixed;
   }
 
   // Generate steps for the delta movement
