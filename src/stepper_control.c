@@ -80,10 +80,9 @@ void stepper_update(void)
     stepper.step_count = 0;
     stepper.rotate_angle = 0;
     step = 0;
-    // Reset last_sine_value to -amplitude to ensure continuous STEP generation
-    // at cycle boundaries. This guarantees position_delta is large enough
-    // to generate immediate steps when the sinusoidal restarts from phase=0
-    last_sine_value = -amplitude_fixed;
+    // DO NOT reset last_sine_value here - it should remain continuous
+    // across cycle boundaries to prevent jumps in position delta calculation
+    // Since sin(0) ≈ sin(2π) ≈ 0, the position is naturally continuous
   }
 
   // Calculate sine value for current phase (returns value in range -1 to +1 in
@@ -113,10 +112,6 @@ void stepper_update(void)
       PORTB_PinClear(DIR_PIN);
     }
     delay_us(5); // Small delay for direction setup time
-    
-    // Reset last_sine_value when direction changes to ensure continuous STEP generation
-    // This prevents a gap when the sinusoidal transitions from forward to backward motion
-    last_sine_value = -amplitude_fixed;
   }
 
   // Generate steps for the delta movement
