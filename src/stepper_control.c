@@ -80,9 +80,9 @@ void stepper_update(void)
     stepper.step_count = 0;
     stepper.rotate_angle = 0;
     step = 0;
-    // DO NOT reset last_sine_value here - it should remain continuous
-    // across cycle boundaries to prevent jumps in position delta calculation
-    // Since sin(0) ≈ sin(2π) ≈ 0, the position is naturally continuous
+    // DO NOT reset last_sine_value here - with the main fix (updating
+    // last_sine_value outside the while loop), the transition is naturally
+    // continuous since sin(2π) ≈ sin(0) ≈ 0. Resetting would cause a jump.
   }
 
   // Calculate sine value for current phase (returns value in range -1 to +1 in
@@ -134,8 +134,12 @@ void stepper_update(void)
     }
 
     abs_delta -= degrees_per_step_fixed;
-    last_sine_value = target_position;
   }
+
+  // Update last_sine_value AFTER generating steps for this interrupt
+  // This ensures tracking remains accurate even when no steps are generated,
+  // preventing delta accumulation and step bursts
+  last_sine_value = target_position;
 }
 
 void stepper_set_frequency(float frequency_hz)
