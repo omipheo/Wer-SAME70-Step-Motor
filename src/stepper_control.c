@@ -12,7 +12,7 @@ static int32_t phase_increment_fixed = 0;
 static int32_t amplitude_fixed = 0;
 static int32_t degrees_per_step_fixed = 0;
 static int32_t full_period_limit_fixed = 0;
-static int32_t last_sine_value = 0;
+static int32_t actual_position_fixed = 0;  // Tracks actual stepped position
 static int32_t step = 0;
 
 stepper_control_t stepper = {
@@ -58,7 +58,7 @@ void stepper_init(void)
       (PIE * (2 << FIXED_POINT_SHIFT)) / (TIMER_INTERRUPTS_PER_QUARTER_PERIOD);
 
   amplitude_fixed = degrees_to_fixed(stepper.amplitude_degrees);
-  last_sine_value = 0;
+  actual_position_fixed = 0;
 
   timer_init();
 }
@@ -80,9 +80,6 @@ void stepper_update(void)
     stepper.step_count = 0;
     stepper.rotate_angle = 0;
     step = 0;
-    // DO NOT reset last_sine_value here - with the main fix (updating
-    // last_sine_value outside the while loop), the transition is naturally
-    // continuous since sin(2π) ≈ sin(0) ≈ 0. Resetting would cause a jump.
   }
 
   // Calculate sine value for current phase (returns value in range -1 to +1 in
@@ -92,12 +89,12 @@ void stepper_update(void)
   // Target position = amplitude * sin(phase)
   int32_t target_position = fixed_multiply(sine_value, amplitude_fixed);
 
-  // Calculate how much we need to move from last position
-  int32_t position_delta = target_position - last_sine_value;
+  // Calculate position error (how far we are from target)
+  int32_t position_error = target_position - actual_position_fixed;
 
-  // Determine direction and number of steps
-  bool move_forward = (position_delta >= 0);
-  int32_t abs_delta = (position_delta >= 0) ? position_delta : -position_delta;
+  // Determine direction based on error
+  bool move_forward = (position_error >= 0);
+  int32_t abs_error = (position_error >= 0) ? position_error : -position_error;
 
   // Set direction if it changed
   if (move_forward != stepper.direction)
@@ -114,32 +111,29 @@ void stepper_update(void)
     delay_us(5); // Small delay for direction setup time
   }
 
-  // Generate steps for the delta movement
-  while (abs_delta > degrees_per_step_fixed)
+  // Generate ONE step if error exceeds one step threshold
+  if (abs_error > degrees_per_step_fixed)
   {
+    // Generate step pulse
     PORTA_PinSet(STEP_PIN);
     delay_us(10);
     PORTA_PinClear(STEP_PIN);
     stepper.step_count++;
 
+    // Update actual position based on direction
     if (move_forward)
     {
+      actual_position_fixed += degrees_per_step_fixed;
       stepper.rotate_angle += degrees_per_step_fixed;
       step++;
     }
     else
     {
+      actual_position_fixed -= degrees_per_step_fixed;
       stepper.rotate_angle -= degrees_per_step_fixed;
       step--;
     }
-
-    abs_delta -= degrees_per_step_fixed;
   }
-
-  // Update last_sine_value AFTER generating steps for this interrupt
-  // This ensures tracking remains accurate even when no steps are generated,
-  // preventing delta accumulation and step bursts
-  last_sine_value = target_position;
 }
 
 void stepper_set_frequency(float frequency_hz)
@@ -199,10 +193,8 @@ void stepper_start(void)
     stepper.phase_angle = 0;
     stepper.step_count = 0;
     stepper.rotate_angle = 0;
-    // Initialize last_sine_value to -amplitude to ensure immediate STEP generation
-    // This eliminates the startup gap by guaranteeing position_delta is large enough
-    // for the first update to generate steps immediately
-    last_sine_value = -amplitude_fixed;
+    // Initialize actual position to zero
+    actual_position_fixed = 0;
     step = 0;
     timer_start();
   }
@@ -251,7 +243,7 @@ void stepper_reset_position(void)
   stepper.phase_angle = 0;
   stepper.step_count = 0;
   stepper.rotate_angle = 0;
-  last_sine_value = -amplitude_fixed;
+  actual_position_fixed = 0;
   step = 0;
 }
 
