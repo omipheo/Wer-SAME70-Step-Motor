@@ -80,6 +80,10 @@ void stepper_update(void)
     stepper.step_count = 0;
     stepper.rotate_angle = 0;
     step = 0;
+    // Reset last_sine_value to -amplitude to ensure continuous STEP generation
+    // at cycle boundaries. This guarantees position_delta is large enough
+    // to generate immediate steps when the sinusoidal restarts from phase=0
+    last_sine_value = -amplitude_fixed;
   }
 
   // Calculate sine value for current phase (returns value in range -1 to +1 in
@@ -192,7 +196,10 @@ void stepper_start(void)
     stepper.phase_angle = 0;
     stepper.step_count = 0;
     stepper.rotate_angle = 0;
-    last_sine_value = 0;
+    // Initialize last_sine_value to -amplitude to ensure immediate STEP generation
+    // This eliminates the startup gap by guaranteeing position_delta is large enough
+    // for the first update to generate steps immediately
+    last_sine_value = -amplitude_fixed;
     step = 0;
     timer_start();
   }
@@ -241,7 +248,7 @@ void stepper_reset_position(void)
   stepper.phase_angle = 0;
   stepper.step_count = 0;
   stepper.rotate_angle = 0;
-  last_sine_value = 0;
+  last_sine_value = -amplitude_fixed;
   step = 0;
 }
 
