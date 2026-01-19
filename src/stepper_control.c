@@ -80,6 +80,9 @@ void stepper_update(void)
     stepper.step_count = 0;
     stepper.rotate_angle = 0;
     step = 0;
+    // Reset actual position to match wrapped phase
+    // At phase=0, sin(0)=0, so target position should be 0
+    actual_position_fixed = 0;
   }
 
   // Calculate sine value for current phase (returns value in range -1 to +1 in
