@@ -10,6 +10,15 @@ void cordic_sincos(int32_t angle_fixed, int32_t *sin_val, int32_t *cos_val)
   int32_t z = angle_fixed;
   int32_t sign = 1;
 
+  // Normalize to range [-PI, PI]
+  // Since input is 0 to 2PI, we just need to check if > PI
+  if (z > PI_FIXED)
+  {
+    z -= (PI_FIXED * 2);
+  }
+
+  // Now z is in [-PI, PI]
+  // Map to [-PI/2, PI/2] for CORDIC convergence
   if (z > HALF_PI_FIXED)
   {
     z -= PI_FIXED;
