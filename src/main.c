@@ -29,7 +29,7 @@ lock_state_t previous_sw_state = LOCK_STATE_INVALID;
 int main(void){
   sys_init();
   uart_init(BUADRATE);
-  stepper_init(stepper1);
+  stepper_init(&stepper1);
 #ifdef EN_SW
   switch_init();
 #endif
@@ -77,12 +77,12 @@ int main(void){
   
 #else
   
-  stepper_set_frequency(stepper1, 1);
-  stepper_set_amplitude(stepper1, 2);
-  stepper_set_direction(stepper1, true);
+  stepper_set_frequency(&stepper1, 1);
+  stepper_set_amplitude(&stepper1, 2);
+  stepper_set_direction(&stepper1, true);
 #ifndef EN_SW
-  stepper_enable(stepper1);
-  stepper_start(stepper1);
+  stepper_enable(&stepper1);
+  stepper_start(&stepper1);
 #endif
 
 #ifdef EN_SW
@@ -97,18 +97,18 @@ int main(void){
       case LOCK_STATE_INVALID:
         /* Have some sort of log here  */
         sw_stop_stepper();
-        stepper_stop();
+        stepper_stop(&stepper1);
         break;
 
       case LOCK_STATE_LOCKED:
         /*  Disable the motor */
         sw_stop_stepper();
-        stepper_stop();
+        stepper_stop(&stepper1);
         break;
 
       case LOCK_STATE_UNLOCKED:
         sw_start_stepper();
-        stepper_enable();
+        stepper_enable(&stepper1);
         break;
       }
 

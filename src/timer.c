@@ -102,18 +102,14 @@ void delay_ms(uint32_t ms)
 
 extern stepper_config stepper1;
 
-void timer_interrupt_handler(void)
-{
-  stepper_update(stepper1);
+
+void irq_handler_tc0(void) {
+  stepper_update(&stepper1);
   // Read status register to clear interrupt flag
-  // SAME70 requires reading TC_SR to clear the interrupt
   volatile uint32_t status = TC0->TcChannel[0].TC_SR;
-  (void)status; // Suppress unused variable warning
+  (void)status;
 }
 
-void irq_handler_tc0(void) { timer_interrupt_handler(); }
+void irq_handler_tc3(void) {
 
-void irq_handler_tc3(void){
-  volatile uint32_t status = TC0->TcChannel[0].TC_SR;
-  (void)status; // Suppress unused variable warning
 }

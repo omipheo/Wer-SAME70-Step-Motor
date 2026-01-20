@@ -92,15 +92,15 @@ typedef struct
 #define PACKET_FOOTER 0x55
 #define PACKET_MAX_SIZE 64
 
-void stepper_init(stepper_config stepper);
-void stepper_update(stepper_config stepper);
-void stepper_set_frequency(stepper_config stepper, float freq_hz);
-void stepper_set_amplitude(stepper_config stepper, float amplitude_degrees);
-void stepper_start(stepper_config stepper);
-bool stepper_stop(stepper_config stepper);
-void stepper_set_direction(stepper_config stepper, bool direction);
-void stepper_enable(stepper_config stepper);
-void stepper_reset_position(stepper_config stepper);
+void stepper_init(stepper_config *stepper);
+void stepper_update(stepper_config *stepper);
+void stepper_set_frequency(stepper_config *stepper, float freq_hz);
+void stepper_set_amplitude(stepper_config *stepper, float amplitude_degrees);
+void stepper_start(stepper_config *stepper);
+bool stepper_stop(stepper_config *stepper);
+void stepper_set_direction(stepper_config *stepper, bool direction);
+void stepper_enable(stepper_config *stepper);
+void stepper_reset_position(stepper_config *stepper);
 
 // Test functions for EN and DIR signals
 void stepper_test_en_dir_signals(void);
