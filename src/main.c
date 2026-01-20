@@ -8,7 +8,12 @@
 #include "switch.h"
 #include "encoder.h"
 
-stepper_config stepper1 = {0};
+stepper_config stepper1 = {
+  .step_pin = STEP_PIN,
+  .dir_pin = DIR_PIN,
+  .en_pin = ENABLE_PIN,
+  .timer_instance = TIMER0
+};
 
 
 #define BUADRATE  115200
@@ -22,14 +27,6 @@ lock_state_t previous_sw_state = LOCK_STATE_INVALID;
 #endif
 
 int main(void){
-
-  stepper1 = {
-    .step_pin = STEP_PIN,
-    .dir_pin = DIR_PIN,
-    .en_pin = ENABLE_PIN
-    .timer_instance = TIMER0
-  };
-
   sys_init();
   uart_init(BUADRATE);
   stepper_init(stepper1);
