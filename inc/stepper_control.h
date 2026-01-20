@@ -3,6 +3,8 @@
 
 #include <stdbool.h>
 
+//#define STEPPER_TEST_FN   1
+
 // SAME70 Xplained Ultra Stepper Motor Pin definitions - using pin numbers
 // within port Pin numbers are 0-31 for each PIO port (PIOA, PIOB, etc.)
 #define STEP_PIN 6   // PA6 (PIOA pin 6)
@@ -21,6 +23,21 @@ typedef struct
   bool enabled;
   bool running;
 } stepper_control_t;
+
+typedef struct
+{
+  uint32_t step_pin;
+  uint32_t dir_pin;
+  uint32_t en_pin;
+  uint32_t timer_instance;
+  int32_t phase_increment_fixed;
+  int32_t amplitude_fixed;
+  int32_t degrees_per_step_fixed;
+  int32_t full_period_limit_fixed;
+  int32_t actual_position_fixed;
+  int32_t step;
+  stepper_control_t step_control;
+} stepper_config;
 
 typedef struct
 {
@@ -75,15 +92,15 @@ typedef struct
 #define PACKET_FOOTER 0x55
 #define PACKET_MAX_SIZE 64
 
-void stepper_init(void);
-void stepper_update(void);
-void stepper_set_frequency(float frequency_hz);
-void stepper_set_amplitude(float amplitude_degrees);
-void stepper_start(void);
-bool stepper_stop(void);
-void stepper_set_direction(bool direction);
-void stepper_enable(void);
-void stepper_reset_position(void);
+void stepper_init(stepper_config stepper);
+void stepper_update(stepper_config stepper);
+void stepper_set_frequency(stepper_config stepper, float freq_hz);
+void stepper_set_amplitude(stepper_config stepper, float amplitude_degrees);
+void stepper_start(stepper_config stepper);
+bool stepper_stop(stepper_config stepper);
+void stepper_set_direction(stepper_config stepper, bool direction);
+void stepper_enable(stepper_config stepper);
+void stepper_reset_position(stepper_config stepper);
 
 // Test functions for EN and DIR signals
 void stepper_test_en_dir_signals(void);

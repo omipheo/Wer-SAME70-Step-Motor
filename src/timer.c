@@ -1,52 +1,73 @@
 #include "timer.h"
 
-void timer_init(void)
+void timer_init(uint32_t timer_instance)
 {
   // SAME70 TC0 Channel 0 Configuration
   // Enable TC0 peripheral clock (already enabled in PMC_Initialize, but ensure
   // it's enabled)
-  PMC->PMC_PCER0 |= (1 << ID_TC0_CHANNEL0);
-
-  // Disable TC0 channel 0 before configuration
-  TC0->TcChannel[0].TC_CCR = TC_CCR_CLKDIS;
-
-  // Configure TC0 Channel 0
-  // TCCLKS: MCK/8 (150MHz/8 = 18.75MHz), WAVE mode, WAVSEL: UP mode with
-  // automatic trigger on RC compare TC_CMR_TCCLKS_TIMER_CLOCK2 = MCK/8
-  TC0->TcChannel[0].TC_CMR =
-      TC_CMR_TCCLKS_TIMER_CLOCK2 | TC_CMR_WAVE_Msk | ((uint32_t)(0x3 << 13U) & (uint32_t)(0x2 << 13U));
-
-  // Set RC register for compare (period)
-  // Initial period: 937 ticks at 18.75MHz = ~50us period
-  TC0->TcChannel[0].TC_RC = 937;
-
-  // Enable RC compare interrupt
-  TC0->TcChannel[0].TC_IER = TC_IER_CPCS_Msk;
-
-  // Enable TC0 interrupt in NVIC
-  // TC0_IRQn is defined in same70q21b.h
-  NVIC_SetPriority(TC0_IRQn, 2);
-  NVIC_EnableIRQ(TC0_IRQn);
-
-  // Don't start timer here - it will be started by timer_start()
+  switch(timer_instance){
+    case TIMER0:
+      PMC->PMC_PCER0 |= (1 << ID_TC0_CHANNEL0);
+      TC0->TcChannel[0].TC_CCR = TC_CCR_CLKDIS;
+      TC0->TcChannel[0].TC_CMR =
+          TC_CMR_TCCLKS_TIMER_CLOCK2 | TC_CMR_WAVE_Msk | ((uint32_t)(0x3 << 13U) & (uint32_t)(0x2 << 13U));
+      TC0->TcChannel[0].TC_RC = 937;
+      TC0->TcChannel[0].TC_IER = TC_IER_CPCS_Msk;
+      NVIC_SetPriority(TC0_IRQn, 2);
+      NVIC_EnableIRQ(TC0_IRQn);
+      break;
+    
+    case TIMER1:
+      PMC->PMC_PCER0 |= (1 << ID_TC1_CHANNEL0);
+      TC1->TcChannel[0].TC_CCR = TC_CCR_CLKDIS;
+      TC1->TcChannel[0].TC_CMR =
+          TC_CMR_TCCLKS_TIMER_CLOCK2 | TC_CMR_WAVE_Msk | ((uint32_t)(0x3 << 13U) & (uint32_t)(0x2 << 13U));
+      TC1->TcChannel[0].TC_RC = 937;
+      TC1->TcChannel[0].TC_IER = TC_IER_CPCS_Msk;
+      NVIC_SetPriority(TC3_IRQn, 2);
+      NVIC_EnableIRQ(TC3_IRQn);
+      break;
+    
+    default:
+      break;
+  }
 }
 
-void timer_set_period(uint32_t period)
+void timer_set_period(uint32_t timer_instance, uint32_t period)
 {
-  // Set RC register for new period
-  TC0->TcChannel[0].TC_RC = period;
+  if(timer_instance == TIMER0){
+    // Set RC register for new period
+    TC0->TcChannel[0].TC_RC = period;
+  }else if(timer_instance == TIMER1){
+    TC1->TcChannel[0].TC_RC = period;
+  }
 }
 
-void timer_start(void)
+void timer_start(uint32_t timer_instance)
 {
-  // Enable and start TC0 channel 0
-  TC0->TcChannel[0].TC_CCR = TC_CCR_CLKEN_Msk | TC_CCR_SWTRG_Msk;
+  if (timer_instance == TIMER0)
+  {
+    // Enable and start TC0 channel 0
+    TC0->TcChannel[0].TC_CCR = TC_CCR_CLKEN_Msk | TC_CCR_SWTRG_Msk;
+  }
+  else if (timer_instance == TIMER1)
+  {
+    // Enable and start TC0 channel 0
+    TC1->TcChannel[0].TC_CCR = TC_CCR_CLKEN_Msk | TC_CCR_SWTRG_Msk;
+  }
+  
 }
 
-void timer_stop(void)
+void timer_stop(uint32_t timer_instance)
 {
-  // Disable TC0 channel 0
-  TC0->TcChannel[0].TC_CCR = TC_CCR_CLKDIS_Msk;
+  if(timer_instance == TIMER0){
+    // Disable TC0 channel 0
+    TC0->TcChannel[0].TC_CCR = TC_CCR_CLKDIS_Msk;
+  }
+  else if(timer_instance == TIMER1){
+    TC1->TcChannel[0].TC_CCR = TC_CCR_CLKDIS_Msk;
+  }
+
 }
 
 extern uint32_t ms_tick;
@@ -79,9 +100,11 @@ void delay_ms(uint32_t ms)
   }
 }
 
+extern stepper_config stepper1;
+
 void timer_interrupt_handler(void)
 {
-  stepper_update();
+  stepper_update(stepper1);
   // Read status register to clear interrupt flag
   // SAME70 requires reading TC_SR to clear the interrupt
   volatile uint32_t status = TC0->TcChannel[0].TC_SR;
@@ -89,3 +112,8 @@ void timer_interrupt_handler(void)
 }
 
 void irq_handler_tc0(void) { timer_interrupt_handler(); }
+
+void irq_handler_tc3(void){
+  volatile uint32_t status = TC0->TcChannel[0].TC_SR;
+  (void)status; // Suppress unused variable warning
+}

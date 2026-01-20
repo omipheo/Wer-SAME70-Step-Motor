@@ -526,6 +526,7 @@ void uart_send_test_binary_data(void)
 void uart_process_command(uint8_t command_id, const uint8_t *data,
                           uint8_t data_length)
 {
+  extern stepper_config stepper1;
   switch (command_id)
   {
   case CMD_SET_FREQUENCY:
@@ -533,9 +534,9 @@ void uart_process_command(uint8_t command_id, const uint8_t *data,
     {
       uint16_t freq_fixed = (data[0] << 8) | data[1];
       float frequency = freq_fixed / 100.0f;
-      stepper_stop();
-      stepper_set_frequency(frequency);
-      stepper_start();
+      stepper_stop(stepper1);
+      stepper_set_frequency(stepper1, frequency);
+      stepper_start(stepper1);
       uart_send_ack(command_id, true);
     }
     else
@@ -549,9 +550,9 @@ void uart_process_command(uint8_t command_id, const uint8_t *data,
     {
       uint16_t amp_fixed = (data[0] << 8) | data[1];
       float amplitude = amp_fixed / 100.0f;
-      stepper_stop();
-      stepper_set_amplitude(amplitude);
-      stepper_start();
+      stepper_stop(stepper1);
+      stepper_set_amplitude(stepper1, amplitude);
+      stepper_start(stepper1);
       uart_send_ack(command_id, true);
     }
     else
@@ -564,9 +565,9 @@ void uart_process_command(uint8_t command_id, const uint8_t *data,
     if (data_length == 1)
     {
       bool direction = (data[0] != 0);
-      stepper_stop();
-      stepper_set_direction(direction);
-      stepper_start();
+      stepper_stop(stepper1);
+      stepper_set_direction(stepper1, direction);
+      stepper_start(stepper1);
       uart_send_ack(command_id, true);
     }
     else
@@ -576,12 +577,12 @@ void uart_process_command(uint8_t command_id, const uint8_t *data,
     break;
 
   case CMD_START_MOTOR:
-    stepper_start();
+    stepper_start(stepper1);
     uart_send_ack(command_id, true);
     break;
 
   case CMD_STOP_MOTOR:
-    stepper_stop();
+    stepper_stop(stepper1);
     uart_send_ack(command_id, true);
     break;
 

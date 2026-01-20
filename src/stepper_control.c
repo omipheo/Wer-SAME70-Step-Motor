@@ -8,155 +8,138 @@
 #include "pio_config.h"
 #include "uart.h"
 
-static int32_t phase_increment_fixed = 0;
-static int32_t amplitude_fixed = 0;
-static int32_t degrees_per_step_fixed = 0;
-static int32_t full_period_limit_fixed = 0;
-static int32_t actual_position_fixed = 0;  // Tracks actual stepped position
-static int32_t step = 0;
-
-stepper_control_t stepper = {
-    .frequency_hz = 1.0f,
-    .amplitude_degrees = DEFAULT_AMPLITUDE_DEGREES,
-    .phase_angle = 0,
-    .rotate_angle = 0,
-    .step_count = 0,
-    .total_steps = 0,
-    .direction = true,
-    .enabled = false,
-    .running = false
-};
-
-void stepper_init(void)
+void stepper_init(stepper_config stepper)
 {
+  
+  PORTA_PinSetOutput(stepper.step_pin);
+  PORTB_PinSetOutput(stepper.dir_pin);
+  PORTB_PinSetOutput(stepper.en_pin);
 
-  PORTA_PinSetOutput(STEP_PIN);
-  PORTB_PinSetOutput(DIR_PIN);
-  PORTB_PinSetOutput(ENABLE_PIN);
+  PORTA_PinClear(stepper.step_pin);
+  PORTB_PinSet(stepper.dir_pin);
+  PORTB_PinClear(stepper.en_pin);
 
-  PORTA_PinClear(STEP_PIN);
-  PORTB_PinSet(DIR_PIN);
-  PORTB_PinClear(ENABLE_PIN);
+  stepper.step_control.frequency_hz = 1.0f;
+  stepper.step_control.amplitude_degrees = DEFAULT_AMPLITUDE_DEGREES;
+  stepper.step_control.phase_angle = 0;
+  stepper.step_control.rotate_angle = 0;
+  stepper.step_control.step_count = 0;
+  stepper.step_control.direction = true;
+  stepper.step_control.enabled = false;
+  stepper.step_control.running = false;
+  stepper.step = 0;
 
-  stepper.frequency_hz = 1.0f;
-  stepper.amplitude_degrees = DEFAULT_AMPLITUDE_DEGREES;
-  stepper.phase_angle = 0;
-  stepper.rotate_angle = 0;
-  stepper.step_count = 0;
-  stepper.direction = true;
-  stepper.enabled = false;
-  stepper.running = false;
-  step = 0;
-
-  stepper.total_steps =
-      (uint32_t)(stepper.amplitude_degrees / DEGREES_PER_STEP);
-  degrees_per_step_fixed =
+  stepper.step_control.total_steps =
+      (uint32_t)(stepper.step_control.amplitude_degrees / DEGREES_PER_STEP);
+  stepper.degrees_per_step_fixed =
       (uint32_t)((360 * (1 << FIXED_POINT_SHIFT)) / STEPS_PER_REVOLUTION);
 
-  full_period_limit_fixed = (uint32_t)(PIE * (2 << FIXED_POINT_SHIFT)); // 2π
-  phase_increment_fixed =
+  stepper.full_period_limit_fixed = (uint32_t)(PIE * (2 << FIXED_POINT_SHIFT)); // 2π
+  stepper.phase_increment_fixed =
       (PIE * (2 << FIXED_POINT_SHIFT)) / (TIMER_INTERRUPTS_PER_QUARTER_PERIOD);
 
-  amplitude_fixed = degrees_to_fixed(stepper.amplitude_degrees);
-  actual_position_fixed = 0;
+  stepper.amplitude_fixed = degrees_to_fixed(stepper.step_control.amplitude_degrees);
+  stepper.actual_position_fixed = 0;
 
-  timer_init();
+  timer_init(stepper.timer_instance);
 }
 
-void stepper_update(void)
+void stepper_update(stepper_config stepper)
 {
-  if (!stepper.running || !stepper.enabled)
+  if (!stepper.step_control.running || !stepper.step_control.enabled)
   {
     return;
   }
 
-  stepper.phase_angle += phase_increment_fixed;
+  stepper.step_control.phase_angle += stepper.phase_increment_fixed;
 
   // Wrap phase angle to stay within one complete cycle (0 to 2π)
-  if (stepper.phase_angle >= (uint32_t)full_period_limit_fixed)
+  if (stepper.step_control.phase_angle >= (uint32_t)stepper.full_period_limit_fixed)
   {
-    stepper.phase_angle -= (uint32_t)full_period_limit_fixed;
+    stepper.step_control.phase_angle -= (uint32_t)stepper.full_period_limit_fixed;
+
     // Reset step tracking variables for next cycle
-    stepper.step_count = 0;
-    stepper.rotate_angle = 0;
-    step = 0;
+    stepper.step_control.step_count = 0;
+    stepper.step_control.rotate_angle = 0;
+    stepper.step = 0;
+
     // Reset actual position to match wrapped phase
     // At phase=0, sin(0)=0, so target position should be 0
-    actual_position_fixed = 0;
+    stepper.actual_position_fixed = 0;
   }
 
   // Calculate sine value for current phase (returns value in range -1 to +1 in
   // fixed point)
-  int32_t sine_value = cordic_sin_degrees(stepper.phase_angle);
+  int32_t sine_value = cordic_sin_degrees(stepper.step_control.phase_angle);
 
   // Target position = amplitude * sin(phase)
-  int32_t target_position = fixed_multiply(sine_value, amplitude_fixed);
+  int32_t target_position = fixed_multiply(sine_value, stepper.amplitude_fixed);
 
   // Calculate position error (how far we are from target)
-  int32_t position_error = target_position - actual_position_fixed;
+  int32_t position_error = target_position - stepper.actual_position_fixed;
 
   // Determine direction based on error
   bool move_forward = (position_error >= 0);
   int32_t abs_error = (position_error >= 0) ? position_error : -position_error;
 
   // Set direction if it changed
-  if (move_forward != stepper.direction)
+  if (move_forward != stepper.step_control.direction)
   {
-    stepper.direction = move_forward;
+    stepper.step_control.direction = move_forward;
     if (move_forward)
     {
-      PORTB_PinSet(DIR_PIN);
+      PORTB_PinSet(stepper.dir_pin);
     }
     else
     {
-      PORTB_PinClear(DIR_PIN);
+      PORTB_PinClear(stepper.dir_pin);
     }
     delay_us(5); // Small delay for direction setup time
   }
 
   // Generate ONE step if error exceeds one step threshold
-  if (abs_error > degrees_per_step_fixed)
+  if (abs_error > stepper.degrees_per_step_fixed)
   {
     // Generate step pulse
-    PORTA_PinSet(STEP_PIN);
+    PORTA_PinSet(stepper.step_pin);
     delay_us(10);
-    PORTA_PinClear(STEP_PIN);
-    stepper.step_count++;
+    PORTA_PinClear(stepper.step_pin);
+    stepper.step_control.step_count++;
 
     // Update actual position based on direction
     if (move_forward)
     {
-      actual_position_fixed += degrees_per_step_fixed;
-      stepper.rotate_angle += degrees_per_step_fixed;
-      step++;
+      stepper.actual_position_fixed += stepper.degrees_per_step_fixed;
+      stepper.step_control.rotate_angle += stepper.degrees_per_step_fixed;
+      stepper.step++;
     }
     else
     {
-      actual_position_fixed -= degrees_per_step_fixed;
-      stepper.rotate_angle -= degrees_per_step_fixed;
-      step--;
+      stepper.actual_position_fixed -= stepper.degrees_per_step_fixed;
+      stepper.step_control.rotate_angle -= stepper.degrees_per_step_fixed;
+      stepper.step--;
     }
   }
 }
 
-void stepper_set_frequency(float frequency_hz)
+void stepper_set_frequency(stepper_config stepper, float freq_hz)
 {
-  stepper_stop();
-  if (frequency_hz > MAX_FREQUENCY_HZ)
+  stepper_stop(stepper);
+  if (freq_hz > MAX_FREQUENCY_HZ)
   {
-    frequency_hz = MAX_FREQUENCY_HZ;
+    freq_hz = MAX_FREQUENCY_HZ;
   }
-  if (frequency_hz < MIN_FREQUENCY_HZ)
+  if (freq_hz < MIN_FREQUENCY_HZ)
   {
-    frequency_hz = MIN_FREQUENCY_HZ;
+    freq_hz = MIN_FREQUENCY_HZ;
   }
 
-  stepper.frequency_hz = frequency_hz;
+  stepper.step_control.frequency_hz = freq_hz;
 
-  if (frequency_hz > 0.0f)
+  if (freq_hz > 0.0f)
   {
     float interrupt_period_sec =
-        1.0f / (frequency_hz * TIMER_INTERRUPTS_PER_QUARTER_PERIOD);
+        1.0f / (freq_hz * TIMER_INTERRUPTS_PER_QUARTER_PERIOD);
     uint32_t timer_period =
         (uint32_t)(interrupt_period_sec * TIMER_FREQUENCY_HZ);
 
@@ -165,14 +148,14 @@ void stepper_set_frequency(float frequency_hz)
     if (timer_period > 65535)
       timer_period = 65535;
 
-    timer_set_period(timer_period);
+    timer_set_period(stepper.timer_instance, timer_period);
   }
-  stepper_start();
+  stepper_start(stepper);
 }
 
-void stepper_set_amplitude(float amplitude_degrees)
+void stepper_set_amplitude(stepper_config stepper, float amplitude_degrees)
 {
-  stepper_stop();
+  stepper_stop(stepper);
   if (amplitude_degrees > MAX_AMPLITUDE_DEGREES)
   {
     amplitude_degrees = MAX_AMPLITUDE_DEGREES;
@@ -182,73 +165,77 @@ void stepper_set_amplitude(float amplitude_degrees)
     amplitude_degrees = MIN_AMPLITUDE_DEGREES;
   }
 
-  stepper.amplitude_degrees = amplitude_degrees;
-  stepper.total_steps = (uint32_t)(amplitude_degrees / DEGREES_PER_STEP);
-  amplitude_fixed = degrees_to_fixed(amplitude_degrees);
-  stepper_start();
+  stepper.step_control.amplitude_degrees = amplitude_degrees;
+  stepper.step_control.total_steps = (uint32_t)(amplitude_degrees / DEGREES_PER_STEP);
+  stepper.amplitude_fixed = degrees_to_fixed(stepper.step_control.amplitude_degrees);
+  stepper_start(stepper);
 }
 
-void stepper_start(void)
+void stepper_start(stepper_config stepper)
 {
-  if (stepper.enabled && stepper.frequency_hz > 0.0f)
+  if (stepper.step_control.enabled && stepper.step_control.frequency_hz > 0.0f)
   {
-    stepper.running = true;
-    stepper.phase_angle = 0;
-    stepper.step_count = 0;
-    stepper.rotate_angle = 0;
+    stepper.step_control.running = true;
+    stepper.step_control.phase_angle = 0;
+    stepper.step_control.step_count = 0;
+    stepper.step_control.rotate_angle = 0;
+    
     // Initialize actual position to zero
-    actual_position_fixed = 0;
-    step = 0;
-    timer_start();
+    stepper.actual_position_fixed = 0;
+    stepper.step = 0;
+    timer_start(stepper.timer_instance);
   }
 }
 
-bool stepper_stop(void)
+bool stepper_stop(stepper_config stepper)
 {
   /* check if the stepper is runing first */
-  if(stepper.running){
-    PORTB_PinClear(ENABLE_PIN);
-    timer_stop();
+  if(stepper.step_control.running){
+    PORTB_PinClear(stepper.en_pin);
+    timer_stop(stepper.timer_instance);
     return true;
   }
   return false;
 }
 
-void stepper_set_direction(bool direction)
+void stepper_set_direction(stepper_config stepper, bool direction)
 {
-  stepper_stop();
-  stepper.direction = direction;
+  stepper_stop(stepper);
+  stepper.step_control.direction = direction;
   if (direction)
   {
-    PORTB_PinSet(DIR_PIN);
+    PORTB_PinSet(stepper.dir_pin);
   }
   else
   {
-    PORTB_PinClear(DIR_PIN);
+    PORTB_PinClear(stepper.dir_pin);
   }
-  stepper_start();
+  stepper_start(stepper);
 }
 
-void stepper_enable(void)
+void stepper_enable(stepper_config stepper)
 {
 #ifndef EN_SW
-  stepper.enabled = true;
+  stepper.step_control.enabled = true;
 #endif
-  if (stepper.enabled)
+  if (stepper.step_control.enabled)
   {
-    PORTB_PinSet(ENABLE_PIN);
-    stepper_start();
+    PORTB_PinSet(stepper.en_pin);
+    stepper_start(stepper);
   }
 }
 
-void stepper_reset_position(void)
+void stepper_reset_position(stepper_config stepper)
 {
-  stepper.phase_angle = 0;
-  stepper.step_count = 0;
-  stepper.rotate_angle = 0;
-  actual_position_fixed = 0;
-  step = 0;
+  stepper.step_control.phase_angle = 0;
+  stepper.step_control.step_count = 0;
+  stepper.step_control.rotate_angle = 0;
+  stepper.actual_position_fixed = 0;
+  stepper.step = 0;
 }
+
+/*  Do not enable the test funtions since it is not modularized */
+#ifdef STEPPER_TEST_FN
 
 // ============================================================================
 // TEST FUNCTIONS FOR EN AND DIR SIGNALS - NO STEP SIGNAL GENERATION
@@ -407,3 +394,5 @@ void stepper_test_en_dir_sequence(void)
   uart_print_debug("\r\nEN/DIR Signal Sequence Test Complete\r\n");
   uart_print_debug("========================================\r\n\r\n");
 }
+
+#endif/*  STEPPER_TREST_FN  */

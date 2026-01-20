@@ -8,10 +8,11 @@
 #include "switch.h"
 #include "encoder.h"
 
+stepper_config stepper1 = {0};
+
 #define BUADRATE  115200
 //#define EN_SW  1
 //#define ENCODER_TEST 1
-//#define TEST_EN_DIR_SIGNALS 1
 //#define UART_LOGS 1
 
 #ifdef EN_SW
@@ -23,14 +24,14 @@ int main(void){
   sys_init();
   uart_init(BUADRATE);
 
-  stepper_init();
+  stepper_init(stepper1);
 #ifdef EN_SW
   switch_init();
 #endif
   encoder_init();
   load_cell_init();
 
-#ifdef TEST_EN_DIR_SIGNALS
+#ifdef STEPPER_TEST_PIN
   // Test mode: Initialize pins but do not run motor
   uart_print_debug("\r\n========================================\r\n");
   uart_print_debug("STEPPER MOTOR EN/DIR SIGNAL TEST MODE\r\n");
@@ -71,12 +72,12 @@ int main(void){
   
 #else
   
-  stepper_set_frequency(1);
-  stepper_set_amplitude(2);
-  stepper_set_direction(true);
+  stepper_set_frequency(stepper1, 1);
+  stepper_set_amplitude(stepper1, 2);
+  stepper_set_direction(stepper1, true);
 #ifndef EN_SW
-  stepper_enable();
-  stepper_start();
+  stepper_enable(stepper1);
+  stepper_start(stepper1);
 #endif
 
 #ifdef EN_SW
