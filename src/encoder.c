@@ -32,10 +32,10 @@ void encoder_init(void)
 {
 
   // SAME70 PIO Configuration for encoder inputs
-  PORTB_PinSetInput(ENCODER_A_PIN);
-  PORTB_PinSetInput(ENCODER_B_PIN);
-  PORTB_PinSetPullUp(ENCODER_A_PIN);
-  PORTB_PinSetPullUp(ENCODER_B_PIN);
+  PIO_PinSetInput(PIOC, ENCODER_A_PIN);
+  PIO_PinSetInput(PIOC, ENCODER_B_PIN);
+  PIO_PinSetPullUp(PIOC, ENCODER_A_PIN);
+  PIO_PinSetPullUp(PIOC, ENCODER_B_PIN);
 
   // NOTE: Z channel not configured - LPD3806-1024BM-G5-24C is a 2-channel encoder (no Z wire)
   // PORTA_PinSetInput(ENCODER_Z_PIN);
@@ -46,19 +46,19 @@ void encoder_init(void)
   // AIMER = Additional Interrupt Mode Enable Register (enables additional interrupt modes)
   // ESR = Edge/Level Selection Register (edge detection)
   // AIMDR = Additional Interrupt Mode Disable Register (both edges mode)
-  PIOB->PIO_AIMER = (1UL << ENCODER_A_PIN) | (1UL << ENCODER_B_PIN);  // Enable additional interrupt modes
-  PIOB->PIO_ESR = (1UL << ENCODER_A_PIN) | (1UL << ENCODER_B_PIN);    // Edge detection (not level)
-  PIOB->PIO_AIMDR = (1UL << ENCODER_A_PIN) | (1UL << ENCODER_B_PIN);  // Both edges (not single edge)
+  PIOC->PIO_AIMER = (1UL << ENCODER_A_PIN) | (1UL << ENCODER_B_PIN);  // Enable additional interrupt modes
+  PIOC->PIO_ESR = (1UL << ENCODER_A_PIN) | (1UL << ENCODER_B_PIN);    // Edge detection (not level)
+  PIOC->PIO_AIMDR = (1UL << ENCODER_A_PIN) | (1UL << ENCODER_B_PIN);  // Both edges (not single edge)
 
   // Enable interrupts for encoder A and B pins
-  PIOB->PIO_IER = (1UL << ENCODER_A_PIN) | (1UL << ENCODER_B_PIN);
+  PIOC->PIO_IER = (1UL << ENCODER_A_PIN) | (1UL << ENCODER_B_PIN);
 
   // Enable PIO interrupts in NVIC (PIOA not needed since no Z channel)
-  NVIC_SetPriority(PIOB_IRQn, 1);
-  NVIC_EnableIRQ(PIOB_IRQn);
+  NVIC_SetPriority(PIOC_IRQn, 1);
+  NVIC_EnableIRQ(PIOC_IRQn);
 
-  encoder.a_state = PORTB_PinGet(ENCODER_A_PIN);
-  encoder.b_state = PORTB_PinGet(ENCODER_B_PIN);
+  encoder.a_state = PIO_PinGet(PIOC, ENCODER_A_PIN);
+  encoder.b_state = PIO_PinGet(PIOC, ENCODER_B_PIN);
   encoder.z_state = false;  // No Z channel on LPD3806-1024BM-G5-24C
 
   // Initialize last_encoded with current state (A is MSB, B is LSB)
@@ -243,8 +243,8 @@ void encoder_process_transition(bool a_new, bool b_new)
 void encoder_a_interrupt_handler(void)
 {
 
-  bool a_new = PORTB_PinGet(ENCODER_A_PIN);
-  bool b_new = PORTB_PinGet(ENCODER_B_PIN);
+  bool a_new = PIO_PinGet(PIOC, ENCODER_A_PIN);
+  bool b_new = PIO_PinGet(PIOC, ENCODER_B_PIN);
 
   encoder_process_transition(a_new, b_new);
 }
@@ -252,15 +252,15 @@ void encoder_a_interrupt_handler(void)
 void encoder_b_interrupt_handler(void)
 {
 
-  bool a_new = PORTB_PinGet(ENCODER_A_PIN);
-  bool b_new = PORTB_PinGet(ENCODER_B_PIN);
+  bool a_new = PIO_PinGet(PIOC, ENCODER_A_PIN);
+  bool b_new = PIO_PinGet(PIOC, ENCODER_B_PIN);
 
   encoder_process_transition(a_new, b_new);
 }
 
-void irq_handler_piob(void)
+void irq_handler_pioc(void)
 {
-  uint32_t status = PIOB->PIO_ISR;
+  uint32_t status = PIOC->PIO_ISR;
 
   // Check if encoder A or B triggered interrupt
   if (status & (1UL << ENCODER_A_PIN))

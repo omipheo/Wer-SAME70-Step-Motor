@@ -20,23 +20,23 @@ static load_cell_calibration_t load_cell_calibration = {
 static hx711_gain_t current_gain = HX711_GAIN_128;
 static hx711_rate_t current_rate = HX711_RATE_10SPS;
 
-void hx711_init(void)
+void hx711_init(hx711_pio_config *pin_config)
 {
 
   // Configure GPIO pins for HX711 on SAME70
   // PA22 (SCK) as output, PA23 (DOUT) as input
-  PORTA_PinSetOutput(HX711_SCK_PIN); // PA22 as output
-  PORTA_PinSetInput(HX711_DOUT_PIN); // PA23 as input
-  PORTA_PinClear(HX711_SCK_PIN);     // Start with SCK low
+  PIO_PinSetOutput(pin_config->pio_instance, pin_config->hx711_sck_pin); // PA22 as output
+  PIO_PinSetInput(pin_config->pio_instance, pin_config->hx711_dout_pin);  // PA23 as input
+  PIO_PinClear(pin_config->pio_instance, pin_config->hx711_sck_pin);      // Start with SCK low
 
-  // PIO configuration is handled by PORT_PinSetInput/Output macros
+  // PIO configuration is handled by PIO_PinSetInput/Output macros
   // No additional PIO register configuration needed
   load_cell_calibration.calibration_factor = LOAD_CELL_CALIBRATION_FACTOR_DEFAULT;
   load_cell_calibration.offset = LOAD_CELL_OFFSET_DEFAULT;
   load_cell_calibration.tare_weight = 0.0f;
   load_cell_calibration.is_calibrated = false;
 
-  hx711_power_up();
+  hx711_power_up(pin_config);
 
   delay_ms(100);
 }
@@ -45,22 +45,22 @@ void hx711_set_gain(hx711_gain_t gain) { current_gain = gain; }
 
 void hx711_set_rate(hx711_rate_t rate) { current_rate = rate; }
 
-void hx711_enable(bool enable)
+void hx711_enable(hx711_pio_config *pin_config, bool enable)
 {
   load_cell_data.enabled = enable;
   if (!enable)
   {
-    hx711_power_down();
+    hx711_power_down(pin_config);
   }
   else
   {
-    hx711_power_up();
+    hx711_power_up(pin_config);
   }
 }
 
-bool hx711_is_ready(void) { return !hx711_data_read(); }
+bool hx711_is_ready(hx711_pio_config *pin_config) { return !hx711_data_read(pin_config); }
 
-int32_t hx711_read_raw(void)
+int32_t hx711_read_raw(hx711_pio_config *pin_config)
 {
   if (!load_cell_data.enabled)
   {
@@ -69,7 +69,7 @@ int32_t hx711_read_raw(void)
 
   uint32_t timeout_start = millis();
 
-  while (hx711_data_read())
+  while (hx711_data_read(pin_config))
   {
     if ((millis() - timeout_start) > HX711_TIMEOUT_US / 1000)
     {
@@ -82,20 +82,20 @@ int32_t hx711_read_raw(void)
 
   for (int i = 0; i < 24; i++)
   {
-    hx711_clock_high();
+    hx711_clock_high(pin_config);
     delay_us(HX711_CLOCK_PULSE_US);
 
-    value = (value << 1) | (hx711_data_read() ? 1 : 0);
+    value = (value << 1) | (hx711_data_read(pin_config) ? 1 : 0);
 
-    hx711_clock_low();
+    hx711_clock_low(pin_config);
     delay_us(HX711_CLOCK_PULSE_US);
   }
 
   for (int i = 0; i < current_gain; i++)
   {
-    hx711_clock_high();
+    hx711_clock_high(pin_config);
     delay_us(HX711_CLOCK_PULSE_US);
-    hx711_clock_low();
+    hx711_clock_low(pin_config);
     delay_us(HX711_CLOCK_PULSE_US);
   }
 
@@ -107,7 +107,7 @@ int32_t hx711_read_raw(void)
   return value;
 }
 
-bool hx711_read_average(int32_t *result, uint8_t samples)
+bool hx711_read_average(hx711_pio_config * pin_config, int32_t * result, uint8_t samples)
 {
   if (!result || samples == 0)
   {
@@ -119,7 +119,7 @@ bool hx711_read_average(int32_t *result, uint8_t samples)
 
   for (uint8_t i = 0; i < samples; i++)
   {
-    int32_t reading = hx711_read_raw();
+    int32_t reading = hx711_read_raw(pin_config);
     if (reading != 0)
     {
       sum += reading;
@@ -137,9 +137,9 @@ bool hx711_read_average(int32_t *result, uint8_t samples)
   return false;
 }
 
-void load_cell_init(void)
+void load_cell_init(hx711_pio_config *pin_config)
 {
-  hx711_init();
+  hx711_init(pin_config);
 
   load_cell_data.raw_value = 0;
   load_cell_data.weight_grams = 0.0f;
@@ -156,14 +156,14 @@ void load_cell_init(void)
   hx711_set_rate(HX711_RATE_10SPS);
 }
 
-void load_cell_update(void)
+void load_cell_update(hx711_pio_config *pin_config)
 {
   if (!load_cell_data.enabled)
   {
     return;
   }
 
-  int32_t raw_value = hx711_read_raw();
+  int32_t raw_value = hx711_read_raw(pin_config);
 
   if (raw_value != 0)
   {
@@ -290,17 +290,17 @@ bool load_cell_is_calibrated(void)
   return load_cell_calibration.is_calibrated;
 }
 
-void hx711_power_down(void)
+void hx711_power_down(hx711_pio_config *pin_config)
 {
-  hx711_clock_high();
+  hx711_clock_high(pin_config);
   delay_us(HX711_CLOCK_PULSE_US);
-  hx711_clock_low();
+  hx711_clock_low(pin_config);
   delay_us(HX711_CLOCK_PULSE_US);
 }
 
-void hx711_power_up(void)
+void hx711_power_up(hx711_pio_config *pin_config)
 {
-  hx711_clock_low();
+  hx711_clock_low(pin_config);
   delay_ms(100);
 }
 

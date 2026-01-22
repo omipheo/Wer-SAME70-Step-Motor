@@ -2,6 +2,7 @@
 #define __STEPPER_CONTROL_H__
 
 #include <stdbool.h>
+#include "same70q21.h"
 
 //#define STEPPER_TEST_FN   1
 
@@ -10,6 +11,10 @@
 #define STEP_PIN 6   // PA6 (PIOA pin 6)
 #define DIR_PIN 2    // PB1 (PIOB pin 1)
 #define ENABLE_PIN 3 // PB13 (PIOB pin 13)
+
+#define M2_STEP_PIN 22    // PD22
+#define M2_DIR_PIN 20     // PD20
+#define M2_EN_PIN 21      // PD21
 
 typedef struct
 {
@@ -29,6 +34,7 @@ typedef struct
   uint32_t step_pin;
   uint32_t dir_pin;
   uint32_t en_pin;
+  Pio *port_instance;
   uint32_t timer_instance;
   int32_t phase_increment_fixed;
   int32_t amplitude_fixed;

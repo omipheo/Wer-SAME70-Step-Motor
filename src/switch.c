@@ -10,22 +10,23 @@
 static switch_debounce_t debounce = {
     .record_state = LOCK_STATE_INVALID,
     .stable_state = LOCK_STATE_INVALID,
-    .last_changed_time = 0};
+    .last_changed_time = 0
+};
 
-void switch_init(void)
+void switch_init(sw_config *sw_pin_config)
 {
 
-  PORTB_PinSetInput(MOTOR_LOCK_PIN);
-  PORTB_PinSetInput(MOTOR_UNLOCK_PIN);
+  PIO_PinSetInput(sw_pin_config->pio_instance, sw_pin_config->sw1);
+  PIO_PinSetInput(sw_pin_config->pio_instance, sw_pin_config->sw2);
 
-  PORTB_PinSetPullUp(MOTOR_LOCK_PIN);
-  PORTB_PinSetPullUp(MOTOR_UNLOCK_PIN);
+  PIO_PinSetPullUp(sw_pin_config->pio_instance, sw_pin_config->sw1);
+  PIO_PinSetPullUp(sw_pin_config->pio_instance, sw_pin_config->sw2);
 }
 
-lock_state_t read_switch_state(void)
+lock_state_t read_switch_state(sw_config *sw_pin_config)
 {
-  uint32_t motor_lock_pin = PORTB_PinGet(MOTOR_LOCK_PIN);
-  uint32_t motor_unlock_pin = PORTB_PinGet(MOTOR_UNLOCK_PIN);
+  uint32_t motor_lock_pin = PIO_PinGet(sw_pin_config->pio_instance, sw_pin_config->sw1);
+  uint32_t motor_unlock_pin = PIO_PinGet(sw_pin_config->pio_instance, sw_pin_config->sw2);
 
   /*  If switch is open expect 1 (pull-up)  */
   if (motor_lock_pin)
@@ -51,9 +52,9 @@ lock_state_t read_switch_state(void)
 }
 
 /*  Implement switch debouncing  */
-lock_state_t read_switch_state_debounced(void)
+lock_state_t read_switch_state_debounced(sw_config *sw_pin_config)
 {
-  lock_state_t raw_state = read_switch_state();
+  lock_state_t raw_state = read_switch_state(sw_pin_config);
   uint32_t current_time = millis();
 
   if (raw_state != debounce.record_state)
@@ -77,25 +78,25 @@ lock_state_t read_switch_state_debounced(void)
 
 extern stepper_control_t stepper;
 
-void sw_stop_stepper(void){
+void sw_stop_stepper(stepper_control_t *stepper_control){
   /*  Can only be executed in priviledge mode */
   __disable_irq();
-  if (stepper.running)
+  if (stepper_control->running)
   {
-    stepper.running = false;
+    stepper_control->running = false;
   }
-  if(stepper.enabled){
-    stepper.enabled = false;
+  if(stepper_control->enabled){
+    stepper_control->enabled = false;
   }
   __enable_irq();
 }
 
-void sw_start_stepper(void){
+void sw_start_stepper(stepper_control_t *stepper_control){
   /*  Can only be executed in priviledge mode */
   __disable_irq();
-  if (!stepper.enabled)
+  if (!stepper_control->enabled)
   {
-    stepper.enabled = true;
+    stepper_control->enabled = true;
   }
   __enable_irq();
 }

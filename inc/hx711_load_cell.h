@@ -65,29 +65,35 @@ typedef struct
   uint32_t calibration_time;
 } load_cell_calibration_t;
 
-
-void load_cell_init(void);
-void hx711_init(void);
-
-static inline void hx711_clock_high(void)
+typedef struct
 {
-  PORTA_PinSet(HX711_SCK_PIN);
+  uint32_t hx711_dout_pin;
+  uint32_t hx711_sck_pin;
+  Pio *pio_instance;
+} hx711_pio_config;
+
+void load_cell_init(hx711_pio_config *pin_config);
+void hx711_init(hx711_pio_config *pin_config);
+
+static inline void hx711_clock_high(hx711_pio_config *pin_config)
+{
+  PIO_PinSet(pin_config->pio_instance, pin_config->hx711_sck_pin);
 }
 
-static inline void hx711_clock_low(void)
+static inline void hx711_clock_low(hx711_pio_config *pin_config)
 {
-  PORTA_PinClear(HX711_SCK_PIN);
+  PIO_PinClear(pin_config->pio_instance, pin_config->hx711_sck_pin);
 }
 
-static inline bool hx711_data_read(void)
+static inline bool hx711_data_read(hx711_pio_config *pin_config)
 {
-  return PORTA_PinGet(HX711_DOUT_PIN);
+  return PIO_PinGet(pin_config->pio_instance, pin_config->hx711_dout_pin);
 }
 
 void hx711_reset_error_count(void);
 uint32_t hx711_get_error_count(void);
-void hx711_power_up(void);
-void hx711_power_down(void);
+void hx711_power_up(hx711_pio_config *pin_config);
+void hx711_power_down(hx711_pio_config *pin_config);
 bool load_cell_is_calibrated(void);
 void load_cell_reset_calibration(void);
 void load_cell_set_offset(int32_t offset);
@@ -99,11 +105,11 @@ bool load_cell_is_ready(void);
 int32_t load_cell_get_raw_value(void);
 float load_cell_get_weight_kg(void);
 float load_cell_get_weight_grams(void);
-void load_cell_update(void);
-bool hx711_read_average(int32_t *result, uint8_t samples);
-int32_t hx711_read_raw(void);
-bool hx711_is_ready(void);
-void hx711_enable(bool enable);
+void load_cell_update(hx711_pio_config *pin_config);
+bool hx711_read_average(hx711_pio_config * pin_config, int32_t * result, uint8_t samples);
+int32_t hx711_read_raw(hx711_pio_config *pin_config);
+bool hx711_is_ready(hx711_pio_config *pin_config);
+void hx711_enable(hx711_pio_config *pin_config, bool enable);
 void hx711_set_rate(hx711_rate_t rate);
 void hx711_set_gain(hx711_gain_t gain);
 

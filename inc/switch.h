@@ -6,6 +6,7 @@
     PB03 Motor unlock pin
 */
 #include <stdint.h>
+#include "stepper_control.h"
 
 #define MOTOR_LOCK_PIN PB02
 #define MOTOR_UNLOCK_PIN PB03
@@ -29,12 +30,17 @@ typedef struct
   uint32_t last_changed_time;
 } switch_debounce_t;
 
-/*  Initialize the PB02 and PB03 as input */
-void switch_init(void);
-lock_state_t read_switch_state(void);
-lock_state_t read_switch_state_debounced(void);
+typedef struct{
+  uint32_t sw1;
+  uint32_t sw2;
+  Pio *pio_instance;
+} sw_config;
 
-void sw_stop_stepper(void);
-void sw_start_stepper(void);
+void switch_init(sw_config *sw_instance);
+lock_state_t read_switch_state(sw_config *sw_pin_config);
+lock_state_t read_switch_state_debounced(sw_config *sw_pin_config);
+
+void sw_stop_stepper(stepper_control_t *stepper_control);
+void sw_start_stepper(stepper_control_t *stepper_control);
 
 #endif
