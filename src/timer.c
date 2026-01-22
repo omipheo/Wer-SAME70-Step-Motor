@@ -111,7 +111,7 @@ void irq_handler_tc0(void) {
 }
 
 void irq_handler_tc3(void) {
-  stepper_update(&stepper);
+  stepper_update(&stepper2);
 
   volatile uint32_t status = TC1->TcChannel[0].TC_SR;
   (void)status;
