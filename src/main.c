@@ -49,6 +49,7 @@ sw_config lock_stat = {
 int main(void){
   sys_init();
   uart_init(BUADRATE);
+  stepper_init(&stepper1);
   stepper_init(&stepper2);
 #ifdef EN_SW
   switch_init(&lock_stat);
@@ -96,10 +97,17 @@ int main(void){
   }
   
 #else
-  stepper_set_frequency(&stepper2, 1);
+  stepper_set_frequency(&stepper1, 1);
+  stepper_set_frequency(&stepper2, 5);
+  stepper_set_amplitude(&stepper1, 2);
   stepper_set_amplitude(&stepper2, 2);
+  stepper_set_direction(&stepper1, true);
   stepper_set_direction(&stepper2, true);
+
 #ifndef EN_SW
+  stepper_enable(&stepper1);
+  stepper_start(&stepper1);
+
   stepper_enable(&stepper2);
   stepper_start(&stepper2);
 #endif
