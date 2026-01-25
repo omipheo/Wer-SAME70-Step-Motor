@@ -148,7 +148,12 @@ int main(void){
   while (1) {
     encoder_update();
     load_cell_update(&hx711);
-    dm556t_step(!dm556t_direction, 400, 500);
+    if(dm556t_direction == false)
+      dm556t_direction = true;
+    else{
+      dm556t_direction = false;
+    }
+    dm556t_step(dm556t_direction, 400, 500);
 #ifdef UART_LOGS
     uart_send_binary_data(&stepper1);
 #endif /* UART_LOGS */
