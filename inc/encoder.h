@@ -10,9 +10,9 @@
 
 // SAME70 Xplained Ultra Encoder Pin definitions - using pin numbers within port
 // Pin numbers are 0-31 for each PIO port (PIOA, PIOB, etc.)
-#define ENCODER_A_PIN 0
-#define ENCODER_B_PIN 1
-#define ENCODER_Z_PIN 4
+#define ENCODER_A_PIN 17
+#define ENCODER_B_PIN 30
+#define ENCODER_Z_PIN 31
 
 typedef struct
 {
