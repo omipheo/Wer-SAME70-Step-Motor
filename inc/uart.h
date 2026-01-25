@@ -29,7 +29,7 @@ bool uart_receiver_is_ready(void);
 bool uart_receive_packet(uint8_t *buffer, uint16_t *length);
 
 /***** */
-void uart_send_binary_data(void);
+void uart_send_binary_data(stepper_config *stepper);
 void uart_send_data_with_id(uint16_t data_id, const void *data, uint8_t data_size);
 void uart_send_16bit_data(uint16_t data_id, int16_t value);
 void uart_send_32bit_data(uint16_t data_id, int32_t value);

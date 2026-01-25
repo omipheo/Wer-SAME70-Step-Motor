@@ -455,7 +455,7 @@ void uart_send_load_cell_status(void)
   uart_send_string("\r\n");
 }
 
-void uart_send_binary_data(void)
+void uart_send_binary_data(stepper_config *stepper)
 {
   uint32_t current_time = millis();
 
@@ -468,10 +468,10 @@ void uart_send_binary_data(void)
 
   uart_send_32bit_data(DATA_ID_TIMESTAMP, last_binary_tx_time);
 
-  int32_t step_count_normal = stepper.step_count;
+  int32_t step_count_normal = stepper->step_control.step_count;
   uart_send_32bit_data(DATA_ID_MOTOR_STEP_COUNT, step_count_normal);
 
-  int32_t rotate_angle_normal = stepper.rotate_angle >> FIXED_POINT_SHIFT;
+  int32_t rotate_angle_normal = stepper->step_control.rotate_angle >> FIXED_POINT_SHIFT;
   uart_send_32bit_data(DATA_ID_MOTOR_ROTATE_ANGLE, rotate_angle_normal);
 
   int32_t encoder_pos = encoder_get_position();
@@ -480,7 +480,7 @@ void uart_send_binary_data(void)
   int32_t encoder_pos_degrees = encoder_get_position_degrees();
   uart_send_32bit_data(DATA_ID_ENCODER_POS_DEGREES, encoder_pos_degrees);
 
-  int16_t direction = stepper.direction ? 1 : -1;
+  int16_t direction = stepper->step_control.direction ? 1 : -1;
   uart_send_16bit_data(DATA_ID_MOTOR_DIRECTION, direction);
 
   int32_t loadcell_raw = load_cell_get_raw_value();
@@ -490,9 +490,9 @@ void uart_send_binary_data(void)
   uart_send_float_data(DATA_ID_LOADCELL_WEIGHT, loadcell_weight);
 
   uint16_t system_status = 0;
-  if (stepper.enabled)
+  if (stepper->step_control.enabled)
     system_status |= 0x01;
-  if (stepper.running)
+  if (stepper->step_control.running)
     system_status |= 0x02;
   if (encoder_is_enabled())
     system_status |= 0x04;

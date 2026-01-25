@@ -11,7 +11,7 @@
 #define BUADRATE 115200
 // #define EN_SW  1
 // #define ENCODER_TEST 1
-// #define UART_LOGS 1
+#define UART_LOGS 1
 
 stepper_config stepper1 = {
   .step_pin = STEP_PIN,
@@ -158,7 +158,7 @@ int main(void){
     load_cell_update(&hx711);
 
 #ifdef UART_LOGS
-    uart_send_binary_data();
+    uart_send_binary_data(&stepper1);
 #endif /* UART_LOGS */
 
     //encoder_test_print_state();
