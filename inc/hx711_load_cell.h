@@ -20,7 +20,7 @@
 // SAME70 Xplained Ultra HX711 Pin definitions - using pin numbers within port
 // Pin numbers are 0-31 for each PIO port (PIOA, PIOB, etc.)
 #define HX711_DOUT_PIN 23 // PA23 (PIOA pin 23)
-#define HX711_SCK_PIN 22  // PA22 (PIOA pin 22)
+#define HX711_SCK_PIN 24  // PA24 (PIOA pin 22)
 
 #define HX711_TIMEOUT_US 100000
 #define HX711_CONVERSION_TIME_US 100
