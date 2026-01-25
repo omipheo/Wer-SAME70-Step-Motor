@@ -47,7 +47,8 @@ SRCS += \
   src/hx711_load_cell.c \
   src/stepper_control.c \
   src/encoder.c \
-  src/switch.c
+  src/switch.c \
+  src/dm556t_driver.c
 
 DEFINES += \
   -D__SAME70Q21__ \

@@ -101,7 +101,6 @@ void delay_ms(uint32_t ms)
 }
 
 extern stepper_config stepper1;
-extern stepper_config stepper2;
 
 void irq_handler_tc0(void) {
   stepper_update(&stepper1);
@@ -110,9 +109,11 @@ void irq_handler_tc0(void) {
   (void)status;
 }
 
+/*
 void irq_handler_tc3(void) {
   stepper_update(&stepper2);
 
   volatile uint32_t status = TC1->TcChannel[0].TC_SR;
   (void)status;
 }
+*/

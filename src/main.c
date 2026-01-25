@@ -7,11 +7,13 @@
 #include "timer.h"
 #include "switch.h"
 #include "encoder.h"
+#include "dm556t_driver.h"
 
 #define BUADRATE 115200
 // #define EN_SW  1
 // #define ENCODER_TEST 1
 #define UART_LOGS 1
+#define DM556T_DRIVER_TEST 1
 
 stepper_config stepper1 = {
   .step_pin = STEP_PIN,
@@ -21,19 +23,13 @@ stepper_config stepper1 = {
   .timer_instance = TIMER0
 };
 
-stepper_config stepper2 = {
-  .step_pin = M2_STEP_PIN,
-  .dir_pin = M2_DIR_PIN,
-  .en_pin = M2_EN_PIN,
-  .port_instance = PIOD,
-  .timer_instance = TIMER1
-};
-
 hx711_pio_config hx711 = {
   .hx711_dout_pin = HX711_DOUT_PIN,
   .hx711_sck_pin = HX711_SCK_PIN,
   .pio_instance = PIOA
 };
+
+volatile bool dm556t_direction = false;
 
 #ifdef EN_SW
 lock_state_t motor_sw_state = LOCK_STATE_INVALID;
@@ -50,7 +46,7 @@ int main(void){
   sys_init();
   uart_init(BUADRATE);
   stepper_init(&stepper1);
-  stepper_init(&stepper2);
+  dm556t_init();
 #ifdef EN_SW
   switch_init(&lock_stat);
 #endif
@@ -98,18 +94,14 @@ int main(void){
   
 #else
   stepper_set_frequency(&stepper1, 1);
-  stepper_set_frequency(&stepper2, 5);
   stepper_set_amplitude(&stepper1, 2);
-  stepper_set_amplitude(&stepper2, 2);
   stepper_set_direction(&stepper1, true);
-  stepper_set_direction(&stepper2, true);
 
 #ifndef EN_SW
   stepper_enable(&stepper1);
   stepper_start(&stepper1);
+  dm556t_enable(true);
 
-  stepper_enable(&stepper2);
-  stepper_start(&stepper2);
 #endif
 
 #ifdef EN_SW
@@ -156,13 +148,13 @@ int main(void){
   while (1) {
     encoder_update();
     load_cell_update(&hx711);
-
+    dm556t_step(!dm556t_direction, 400, 500);
 #ifdef UART_LOGS
     uart_send_binary_data(&stepper1);
 #endif /* UART_LOGS */
 
     //encoder_test_print_state();
-    delay_ms(200);
+    delay_ms(500);
   }
 #endif
 #endif // TEST_EN_DIR_SIGNALS
