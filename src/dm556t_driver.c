@@ -9,7 +9,7 @@ void dm556t_init(void) {
     // Configure pins as outputs and ensure PIO controller has control (PIO_PER)
     PIO_PinSetOutput(PIOD, DM556T_PULSE_PIN);
     PIO_PinSetOutput(PIOD, DM556T_DIR_PIN);
-    PIO_PinSetOutput(PIOD, DM556T_EN_PIN);
+    PIO_PinSetOutput(PIOA, DM556T_EN_PIN);
 
     // Initial State:
     PIO_PinClear(PIOD, DM556T_PULSE_PIN);
@@ -18,7 +18,7 @@ void dm556t_init(void) {
     // DM556T Enable pin is often Active LOW (Low = Enabled).
     // The user mentioned EN waveform is pulsing. 
     // Let's set it to a known state.
-    PIO_PinClear(PIOD, DM556T_EN_PIN); 
+    PIO_PinClear(PIOA, DM556T_EN_PIN); 
 }
 
 void dm556t_enable(bool enable) {
@@ -26,9 +26,9 @@ void dm556t_enable(bool enable) {
     // If Active HIGH: enable=true -> Pin SET, enable=false -> Pin CLEAR
     // The user's waveform shows EN pulsing, which shouldn't happen if it's a steady state.
     if (enable) {
-        PIO_PinClear(PIOD, DM556T_EN_PIN);
+        PIO_PinClear(PIOA, DM556T_EN_PIN);
     } else {
-        PIO_PinSet(PIOD, DM556T_EN_PIN);
+        PIO_PinSet(PIOA, DM556T_EN_PIN);
     }
 }
 

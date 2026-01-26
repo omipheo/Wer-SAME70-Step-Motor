@@ -8,7 +8,7 @@
 // DM556T Signal Pin Definitions (Port D)
 #define DM556T_PULSE_PIN  22
 #define DM556T_DIR_PIN    20
-#define DM556T_EN_PIN     21
+#define DM556T_EN_PIN     2
 
 // Pulse Timing (DM556T Requirements: >2.5us pulse width)
 #define MIN_PULSE_WIDTH_US 5 // Safe margin
