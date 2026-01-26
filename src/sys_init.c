@@ -23,7 +23,7 @@ void sys_init(void)
 void pio_init(void){
   // Enable PIOA, PIOB, PIOC, PIOD and PIOE
   PMC->PMC_PCER0 = PMC_PCER0_PID10 | PMC_PCER0_PID11 | PMC_PCER0_PID12 |
-                   PMC_PCER0_PID16 | PMC_PCER0_PID17;
+                    PMC_PCER0_PID16 | PMC_PCER0_PID17;
 }
 
 void watchdog_disable(void){

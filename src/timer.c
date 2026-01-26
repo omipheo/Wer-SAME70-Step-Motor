@@ -83,9 +83,12 @@ uint32_t millis(void)
 
 void delay_us(uint32_t us)
 {
-  // SAME70 MCK runs at 150MHz for DWT cycle counter
-  // Calculate cycles needed: 150MHz = 150 cycles per microsecond
-  uint32_t cycles = (150 * us);
+  // SAME70 MCK runs at 150MHz, but DWT cycle counter on Cortex-M7 
+  // typically increments at HCLK frequency. In sys_init.c, PLLA is 300MHz 
+  // and MCK is PLLA/2 = 150MHz.
+  // The DWT->CYCCNT runs at CPU clock speed (300MHz).
+  // Calculate cycles needed: 300MHz = 300 cycles per microsecond
+  uint32_t cycles = (300 * us);
   uint32_t start = DWT->CYCCNT;
   while ((DWT->CYCCNT - start) < cycles)
     ;

@@ -4,7 +4,9 @@
 #include <instance/piod.h>
 
 void dm556t_init(void) {
-    // Configure pins as outputs
+    // Ensure PMC clock for PIOD is enabled (done in sys_init now)
+    
+    // Configure pins as outputs and ensure PIO controller has control (PIO_PER)
     PIO_PinSetOutput(PIOD, DM556T_PULSE_PIN);
     PIO_PinSetOutput(PIOD, DM556T_DIR_PIN);
     PIO_PinSetOutput(PIOD, DM556T_EN_PIN);
@@ -12,17 +14,21 @@ void dm556t_init(void) {
     // Initial State:
     PIO_PinClear(PIOD, DM556T_PULSE_PIN);
     PIO_PinClear(PIOD, DM556T_DIR_PIN);
-    // Determine default state for Enable pin based on driver logic
-    // Usually Low = Disable, High = Enable or floating = Enable.
-    // Starting with Low (Disabled/Safe state if Active High)
+    
+    // DM556T Enable pin is often Active LOW (Low = Enabled).
+    // The user mentioned EN waveform is pulsing. 
+    // Let's set it to a known state.
     PIO_PinClear(PIOD, DM556T_EN_PIN); 
 }
 
 void dm556t_enable(bool enable) {
+    // If Active LOW: enable=true -> Pin CLEAR, enable=false -> Pin SET
+    // If Active HIGH: enable=true -> Pin SET, enable=false -> Pin CLEAR
+    // The user's waveform shows EN pulsing, which shouldn't happen if it's a steady state.
     if (enable) {
-        PIO_PinSet(PIOD, DM556T_EN_PIN);
-    } else {
         PIO_PinClear(PIOD, DM556T_EN_PIN);
+    } else {
+        PIO_PinSet(PIOD, DM556T_EN_PIN);
     }
 }
 
